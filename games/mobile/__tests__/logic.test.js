@@ -1,9 +1,11 @@
-import { blank, sanitize, SaveRepository } from '../src/logic/data';
-import { newDrop, step } from '../src/logic/drop';
-import { award, claimDaily, grant } from '../src/logic/economy';
-import { levelSpec, matches, ServeEngine, rng } from '../src/logic/engine';
-import { ENERGY_SECONDS, MAX_ENERGY, MergeGame } from '../src/logic/merge';
-import { settle, verifyPurchase } from '../src/logic/purchases';
+import { generateKeyPairSync, sign } from 'node:crypto';
+import { SaveRepository } from '../src/data/saveRepository';
+import { blank, migrate, sanitize } from '../src/domain/save';
+import { newDrop, step } from '../src/domain/drop';
+import { award, claimDaily, grant } from '../src/domain/economy';
+import { levelSpec, matches, ServeEngine, rng } from '../src/domain/engine';
+import { ENERGY_SECONDS, MAX_ENERGY, MergeGame } from '../src/domain/merge';
+import { settle, verifyPurchase } from '../src/services/purchases';
 
 /** Plays like a person: one action every `react` seconds. */
 function bot(level, { iced = false, react = 0.7, seed = 1 } = {}) {
@@ -139,22 +141,51 @@ describe('save and purchases', () => {
     award(d);
     expect(d.coins).toBe(500 + 100 + 50);
   });
-  test('verification fails closed', async () => {
-    const good = { url: 'https://x', platform: 'ios', packageName: 'p', productId: 'coins_small', token: 't' };
-    expect(await verifyPurchase({ ...good, url: 'http://x' })).toBe(false);
-    expect(await verifyPurchase(good, async () => { throw new Error('offline'); })).toBe(false);
-    expect(await verifyPurchase(good, async () => ({ ok: true, json: async () => ({ valid: true }) }))).toBe(true);
+  test('erase keeps only what it is told to; migrations run in order', async () => {
+    const repo = new SaveRepository(memory(), 'k');
+    await repo.store({ ...blank(), coins: 50 });
+    const fresh = await repo.erase({ owned: ['theme_gold'] });
+    expect([fresh.coins, fresh.owned, (await repo.load()).coins]).toEqual([0, ['theme_gold'], 0]);
+    expect(migrate({ v: 1, a: 1 }, { 1: (d) => ({ ...d, a: 2 }) })).toEqual({ v: 2, a: 2 });
   });
-  test('only a verified purchase is granted and finished', async () => {
+});
+
+describe('purchases', () => {
+  const keys = generateKeyPairSync('ed25519');
+  const publicKey = keys.publicKey.export({ format: 'der', type: 'spki' }).subarray(-32).toString('hex');
+  /** A stand-in for our server, signing like the real one. */
+  const server = (valid, key = keys.privateKey) => async (_url, { body }) => {
+    const r = JSON.parse(body);
+    const text = `${r.nonce}.${r.packageName}.${r.productId}.${r.token}.${valid}`;
+    return { ok: true, status: 200, json: async () => ({ valid, sig: sign(null, Buffer.from(text), key).toString('hex') }) };
+  };
+  const options = (fetchFn) => ({ url: 'https://x/verify', publicKey, fetchFn, delay: 0 });
+  const request = { platform: 'ios', packageName: 'p', productId: 'coins_small', token: 't', installId: 'i', nonce: 'n' };
+
+  test('only a correctly signed answer counts', async () => {
+    expect(await verifyPurchase(request, options(server(true)))).toBe(true);
+    expect(await verifyPurchase(request, options(server(false)))).toBe(false);
+    expect(await verifyPurchase(request, options(server(true, generateKeyPairSync('ed25519').privateKey)))).toBe(null);
+    expect(await verifyPurchase(request, options(async () => ({ ok: true, json: async () => ({ valid: true }) })))).toBe(null);
+    expect(await verifyPurchase(request, { ...options(server(true)), url: 'http://x' })).toBe(null);
+    const offline = jest.fn(async () => { throw new Error('offline'); });
+    expect(await verifyPurchase(request, options(offline))).toBe(null);
+    expect(offline).toHaveBeenCalledTimes(3);
+  });
+  test('grant, save, then finish; refunds are taken back', async () => {
     const data = blank();
     const finish = jest.fn();
-    const reply = (valid) => async () => ({ ok: true, json: async () => ({ valid }) });
-    const base = { platform: 'android', packageName: 'p', url: 'https://x', data, save: jest.fn(), finish };
+    const base = { platform: 'android', packageName: 'p', installId: 'i', nonce: 'n', data, save: jest.fn(async () => true), finish };
     const purchase = { productId: 'coins_small', purchaseToken: 'tok', purchaseState: 'purchased' };
-    expect(await settle(purchase, { ...base, fetchFn: reply(false) })).toBe('unverified');
+    expect(await settle(purchase, { ...base, verify: options(server(false)) })).toBe('rejected');
     expect([data.coins, finish.mock.calls.length]).toEqual([0, 0]);
-    expect(await settle(purchase, { ...base, fetchFn: reply(true) })).toBe('ok');
+    expect(await settle(purchase, { ...base, save: async () => false, verify: options(server(true)) })).toBe('unsaved');
+    expect(finish).not.toHaveBeenCalled();
+    expect(await settle(purchase, { ...base, verify: options(server(true)) })).toBe('ok');
     expect([data.coins, finish.mock.calls[0][0].isConsumable]).toEqual([500, true]);
     expect(await settle({ ...purchase, purchaseState: 'pending' }, base)).toBe('pending');
+    data.owned = ['theme_gold'];
+    await settle({ ...purchase, productId: 'theme_gold' }, { ...base, verify: options(server(false)) });
+    expect(data.owned).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-import { GAME } from './state';
+import { GAME } from '../config/env';
 
 export const F = { regular: 'Baloo2_600SemiBold', bold: 'Baloo2_800ExtraBold' };
 export const INK = '#4a2c1a';

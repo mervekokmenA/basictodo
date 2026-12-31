@@ -5,8 +5,9 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Pressable, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { ShopProvider } from '../ui/iap';
-import { GameProvider, useGame } from '../ui/state';
+import { installGlobalHandler, report } from '../services/logger';
+import { ShopProvider } from '../state/shop';
+import { GameProvider, useGame } from '../state/game';
 import { CREAM, F, theme } from '../ui/theme';
 
 function Screens() {
@@ -26,7 +27,10 @@ function Screens() {
   );
 }
 
-export function ErrorBoundary({ retry }) {
+installGlobalHandler();
+
+export function ErrorBoundary({ error, retry }) {
+  report('screen', error);
   return (
     <Pressable onPress={retry} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
       <Text>⚠️ Retry / Tekrar dene</Text>

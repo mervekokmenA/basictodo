@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { GOAL_Y, newDrop, step } from '../logic/drop';
-import { useGame } from './state';
+import { GOAL_Y, newDrop, step } from '../domain/drop';
+import { useGame } from '../state/game';
 
 /** Hold to lower, slide to steer, dodge, land softly. */
 export function DropView({ onDone }) {

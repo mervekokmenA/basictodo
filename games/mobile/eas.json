@@ -1,0 +1,79 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "preview-cay": {
+      "distribution": "internal",
+      "env": {
+        "GAME": "cay"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "production-cay": {
+      "autoIncrement": true,
+      "environment": "production",
+      "env": {
+        "GAME": "cay"
+      }
+    },
+    "preview-coffee": {
+      "distribution": "internal",
+      "env": {
+        "GAME": "coffee"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "production-coffee": {
+      "autoIncrement": true,
+      "environment": "production",
+      "env": {
+        "GAME": "coffee"
+      }
+    },
+    "preview-basket": {
+      "distribution": "internal",
+      "env": {
+        "GAME": "basket"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "production-basket": {
+      "autoIncrement": true,
+      "environment": "production",
+      "env": {
+        "GAME": "basket"
+      }
+    }
+  },
+  "submit": {
+    "production-cay": {
+      "android": {
+        "track": "internal",
+        "releaseStatus": "draft"
+      },
+      "ios": {}
+    },
+    "production-coffee": {
+      "android": {
+        "track": "internal",
+        "releaseStatus": "draft"
+      },
+      "ios": {}
+    },
+    "production-basket": {
+      "android": {
+        "track": "internal",
+        "releaseStatus": "draft"
+      },
+      "ios": {}
+    }
+  }
+}

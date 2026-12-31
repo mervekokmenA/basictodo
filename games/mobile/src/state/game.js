@@ -1,28 +1,19 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Constants from 'expo-constants';
-import { getRandomBytes } from 'expo-crypto';
 import { getLocales } from 'expo-localization';
-import * as SecureStore from 'expo-secure-store';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
-import { SaveRepository } from '../logic/data';
-import { award } from '../logic/economy';
-import { setFeedback } from './audio';
-
-export const GAME = Constants.expoConfig?.extra?.game || 'cay';
-export const MARKET = Constants.expoConfig?.extra?.market || 'play';
-export const VERIFY_URL = Constants.expoConfig?.extra?.verifyUrl || '';
+import { GAME } from '../config/env';
+import { SaveRepository } from '../data/saveRepository';
+import { deviceSecret } from '../data/secrets';
+import { award } from '../domain/economy';
+import { setFeedback } from '../services/audio';
+import { report } from '../services/logger';
 
 const Ctx = createContext(null);
 export const useGame = () => useContext(Ctx);
 
 async function openRepo() {
-  let key = await SecureStore.getItemAsync('save-key');
-  if (!key) {
-    key = Array.from(getRandomBytes(32), (b) => b.toString(16).padStart(2, '0')).join('');
-    await SecureStore.setItemAsync('save-key', key);
-  }
-  return new SaveRepository(AsyncStorage, key);
+  return new SaveRepository(AsyncStorage, await deviceSecret('save-key', 32));
 }
 
 export function GameProvider({ children }) {
@@ -41,7 +32,7 @@ export function GameProvider({ children }) {
       setFeedback(data.current);
       setStatus('ready');
     } catch (e) {
-      console.warn(e);
+      report('load', e);
       setStatus('error');
     }
   }, []);
@@ -56,10 +47,24 @@ export function GameProvider({ children }) {
     setVersion((v) => v + 1);
     queue.current = queue.current
       .then(() => repo.current.store(data.current))
-      .then(() => setSaveFailed(false))
-      .catch(() => setSaveFailed(true));
+      .then(() => {
+        setSaveFailed(false);
+        return true;
+      })
+      .catch((e) => {
+        report('save', e);
+        setSaveFailed(true);
+        return false;
+      });
     return queue.current;
   }, []);
+
+  /** Wipes progress. Permanent purchases and paid receipts are kept. */
+  const erase = useCallback(async () => {
+    const { owned, granted, lang } = data.current;
+    data.current = await repo.current.erase({ owned, granted, lang });
+    save();
+  }, [save]);
 
   if (status !== 'ready')
     return (
@@ -79,7 +84,7 @@ export function GameProvider({ children }) {
   const t = (tr, en) => (lang === 'tr' ? tr : en);
   const accent = d.owned.includes('theme_gold') ? '#9a7410' : { cay: '#b03a2e', coffee: '#00695c', basket: '#4e6e28' }[GAME];
   return (
-    <Ctx.Provider value={{ data: d, save, t, lang, accent, saveFailed, recovered: repo.current.recovered }}>
+    <Ctx.Provider value={{ data: d, save, erase, t, lang, accent, saveFailed, recovered: repo.current.recovered }}>
       {children}
     </Ctx.Provider>
   );

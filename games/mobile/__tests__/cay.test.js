@@ -2,6 +2,7 @@ global.GAME_UNDER_TEST = 'cay';
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: () => [true, null] }));
 jest.mock('expo-secure-store', () => ({ getItemAsync: async () => 'test-key', setItemAsync: async () => {} }));
+jest.mock('expo-web-browser', () => ({ openBrowserAsync: async () => {} }));
 jest.mock('expo-crypto', () => ({ getRandomBytes: (n) => new Uint8Array(n) }));
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'tr' }] }));
 jest.mock('expo-audio', () => ({ createAudioPlayer: () => ({ play() {}, seekTo() {} }) }));
@@ -17,7 +18,7 @@ jest.mock('expo-constants', () => {
     __esModule: true,
     ...actual,
     default: new Proxy(actual.default, {
-      get: (o, k) => (k === 'expoConfig' ? { scheme: 'lezzet', extra: { game: global.GAME_UNDER_TEST, market: 'play' } } : o[k]),
+      get: (o, k) => (k === 'expoConfig' ? { scheme: 'lezzet', extra: { game: global.GAME_UNDER_TEST, market: 'play', apiUrl: 'https://api.test', verifyPublicKey: 'a'.repeat(64) } } : o[k]),
     }),
   };
 });
@@ -49,4 +50,16 @@ test('play a round to the end', async () => {
   expect(app.screen.getByText('Tekrar dene!')).toBeTruthy();
   await press(app.screen.getByText('Menü'));
   expect(app.screen.getByText('Bölümler')).toBeTruthy();
+});
+
+test('delete my data asks twice and resets progress', async () => {
+  await open();
+  await press(app.screen.getByText(/Günlük hediye/));
+  await press(app.screen.getByText('Ayarlar'));
+  await press(app.screen.getByTestId('erase'));
+  expect(app.screen.getByText('Emin misin? Tekrar dokun')).toBeTruthy();
+  expect(app.screen.getByText('40')).toBeTruthy();
+  await press(app.screen.getByTestId('erase'));
+  expect(app.screen.getAllByText('0').length).toBeGreaterThan(0);
+  expect(app.screen.queryByText('40')).toBeNull();
 });

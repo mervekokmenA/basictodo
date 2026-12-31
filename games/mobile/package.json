@@ -4,6 +4,7 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/baloo-2": "^0.4.2",
+    "@noble/curves": "^2.5.2",
     "@noble/hashes": "^2.5.1",
     "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "~58.1.5",
@@ -19,7 +20,9 @@
     "expo-localization": "~58.0.5",
     "expo-router": "~58.1.2",
     "expo-secure-store": "~58.0.4",
+    "expo-splash-screen": "^58.0.16",
     "expo-status-bar": "~58.0.6",
+    "expo-web-browser": "^58.1.0",
     "react": "19.3.0",
     "react-dom": "^19.3.0",
     "react-native": "0.88.2",
@@ -35,7 +38,8 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "test": "jest",
-    "test:server": "node --test ../server/*.test.mjs"
+    "test:server": "npm --prefix ../server test",
+    "assets": "python3 scripts/assets.py && node scripts/store-assets.mjs"
   },
   "private": true,
   "devDependencies": {
@@ -50,7 +54,7 @@
       "**/__tests__/**/*.test.js"
     ],
     "transformIgnorePatterns": [
-      "node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|expo-modules-core|react-native-svg|@noble/hashes|@expo-google-fonts|standard-navigation)(/|-|$))"
+      "node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|expo-modules-core|react-native-svg|@noble/hashes|@noble/curves|@expo-google-fonts|standard-navigation)(/|-|$))"
     ]
   }
 }

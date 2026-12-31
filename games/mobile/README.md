@@ -1,25 +1,17 @@
-# Lezzet Games (JavaScript)
+# Lezzet Oyunları (Expo / React Native)
 
-Three mobile games from one Expo / React Native codebase. iOS and Android only.
+Tek kod, üç uygulama: `GAME=cay|coffee|basket`.
 
-| Game | `GAME` |
-|---|---|
-| Çay Ocağı / Tea Stall | `cay` |
-| Coffee Cart | `coffee` |
-| Basket Bistro / Sepet Mutfağı | `basket` |
-
-```sh
+```bash
 npm ci
-npm test                 # logic and screen tests
-npm run test:server
-GAME=cay npm run android  # or: npm run ios (Mac)
+GAME=cay npx expo run:android     # veya run:ios
+npm test                          # uygulama
+npm --prefix ../server ci && npm run test:server
+npm run assets                    # ses, simge, öne çıkan görsel
 ```
 
-Native folders are generated: `GAME=cay npx expo prebuild --clean`.
+Satın alma yalnız `API_URL` (https) ve `VERIFY_PUBLIC_KEY` varsa açılır.
 
-## Store builds
-
-- Set `VERIFY_URL` to the deployed `../server/verify.mjs`. Without it nothing is granted.
-- `MARKET=amazon|huawei|samsung` hides the shop (no billing SDK for those).
-- The generated Android release is **debug-signed**. Use your own keystore (or EAS Build) to publish.
-- Create the product ids from `src/logic/economy.js` in both stores.
+- Mimari: `../ARCHITECTURE.md`
+- Güvenlik: `../SECURITY.md`
+- Yayın: `store/YAYIN.md`

@@ -2,12 +2,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { levelSpec, ServeEngine } from '../logic/engine';
+import { levelSpec, ServeEngine } from '../domain/engine';
 import { Coin, Drink, Icon, Person, Star } from '../ui/art';
-import { play } from '../ui/audio';
+import { play } from '../services/audio';
 import { Button, Overlay, Pill, s, T } from '../ui/kit';
 import { Machine, Props, ShopWall, Wood } from '../ui/scenes';
-import { GAME, useGame } from '../ui/state';
+import { GAME } from '../config/env';
+import { useGame } from '../state/game';
 import { F, INK, theme } from '../ui/theme';
 
 export default function Serve() {

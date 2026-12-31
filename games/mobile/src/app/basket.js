@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { BackHandler, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { chainOf, COLS, item, MergeGame, RENOVATION, reward, ROWS, tierOf } from '../logic/merge';
+import { chainOf, COLS, item, MergeGame, RENOVATION, reward, ROWS, tierOf } from '../domain/merge';
 import { Bolt, Coin, Food, foodName, Person } from '../ui/art';
-import { play } from '../ui/audio';
+import { play } from '../services/audio';
 import { DropView } from '../ui/DropView';
 import { Button, Overlay, Pill, s, T } from '../ui/kit';
 import { ShopWall, Wood } from '../ui/scenes';
-import { useGame } from '../ui/state';
+import { useGame } from '../state/game';
 import { F, INK, theme } from '../ui/theme';
 
 const NEIGHBOURS = ['Ayşe', 'Mr. Lee', 'Hasan', 'Maria', 'Zeynep', 'Sam'];

@@ -1,0 +1,44 @@
+{
+  "cay": {
+    "tr": {
+      "name": "Çay Ocağı",
+      "short": "Demle, tepsiye diz, müşterilere yetiştir!",
+      "keywords": "çay,ocak,kafe,restoran,servis,zaman yönetimi,esnaf,işletme",
+      "full": "Mahallenin çay ocağı artık senin. Demi koy, suyu ekle, tepsiyi doldur ve sabırsız müşterilere yetiştir.\n\n• Açık, normal, tavşan kanı siparişleri\n• Şekerli siparişler ve veresiye müşterileri\n• Demliği, tepsiyi ve tabureleri geliştir\n• Sonsuz mod, rahat mod, günlük hediye\n\n• Reklam yok\n• İnternetsiz oynanır (satın alma hariç)\n• Takip ve hesap yok\n• Türkçe ve İngilizce\n\nUygulama içi satın alma içerir: altın paketleri, başlangıç paketi, altın tema."
+    },
+    "en": {
+      "name": "Tea Stall",
+      "short": "Brew, fill the tray and serve the queue!",
+      "keywords": "tea,cafe,time management,serve,restaurant,turkish,shop",
+      "full": "Run a Turkish tea stand. Pour the brew, add water, load your tray and serve impatient regulars.\n\n• Light, medium and strong orders\n• Sugar and running tabs\n• Upgrade the pot, tray and stools\n• Endless mode, relaxed mode, daily gift\n\n• No ads\n• Play offline (except purchases)\n• No tracking, no account\n• English and Turkish\n\nContains in-app purchases: coin packs, starter pack, golden theme."
+    }
+  },
+  "coffee": {
+    "tr": {
+      "name": "Coffee Cart",
+      "short": "Espresso, süt, buz: kuyruğu erit!",
+      "keywords": "kahve,kafe,latte,barista,zaman yönetimi,servis,işletme",
+      "full": "Sokaktaki kahve arabanı işlet. Shot çek, süt ve şurup ekle, buzlu siparişleri yetiştir.\n\n• Tek, duble, triple siparişler\n• Buzlu ve şuruplu içecekler\n• Arabanı geliştir\n• Sonsuz mod, rahat mod, günlük hediye\n\n• Reklam yok\n• İnternetsiz oynanır (satın alma hariç)\n• Takip ve hesap yok\n• Türkçe ve İngilizce\n\nUygulama içi satın alma içerir: altın paketleri, başlangıç paketi, altın tema."
+    },
+    "en": {
+      "name": "Coffee Cart",
+      "short": "Pull shots, add milk, beat the rush!",
+      "keywords": "coffee,barista,cafe,latte,time management,serving,tycoon",
+      "full": "Run your own street coffee cart. Pull shots, add milk and syrup, and get iced orders out before the line walks.\n\n• Single, double and triple orders\n• Iced and syrup drinks\n• Upgrade your cart\n• Endless mode, relaxed mode, daily gift\n\n• No ads\n• Play offline (except purchases)\n• No tracking, no account\n• English and Turkish\n\nContains in-app purchases: coin packs, starter pack, golden theme."
+    }
+  },
+  "basket": {
+    "tr": {
+      "name": "Sepet Mutfağı",
+      "short": "Birleştir, pişir, sepetle komşuya indir!",
+      "keywords": "birleştirme,merge,mutfak,yemek,mahalle,sepet,bulmaca",
+      "full": "Malzemeleri birleştir, yemek yap, sepetle pencereden indir. Komşuları doyur, apartmanı yenile.\n\n• Tahıl, sebze ve tatlı zincirleri\n• Kedi ve çamaşır ipine dikkat\n• Apartmanı adım adım yenile\n• Günlük hediye ve başarılar\n\n• Reklam yok\n• İnternetsiz oynanır (satın alma hariç)\n• Takip ve hesap yok\n• Türkçe ve İngilizce\n\nUygulama içi satın alma içerir: altın paketleri, başlangıç paketi, altın tema."
+    },
+    "en": {
+      "name": "Basket Bistro",
+      "short": "Merge, cook and lower it to the neighbors!",
+      "keywords": "merge,cooking,kitchen,food,puzzle,neighbors,basket",
+      "full": "Merge ingredients into dishes and lower them from your window in a basket. Feed the neighbors and fix up the building.\n\n• Grain, veggie and sweet chains\n• Dodge the cat and the laundry\n• Renovate step by step\n• Daily gift and achievements\n\n• No ads\n• Play offline (except purchases)\n• No tracking, no account\n• English and Turkish\n\nContains in-app purchases: coin packs, starter pack, golden theme."
+    }
+  }
+}

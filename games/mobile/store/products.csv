@@ -1,0 +1,6 @@
+product_id,type,name_tr,name_en,price_usd,price_try
+coins_small,consumable,500 altın,500 coins,0.99,39.99
+coins_medium,consumable,1800 altın,1800 coins,2.99,119.99
+coins_large,consumable,5000 altın,5000 coins,6.99,279.99
+starter_pack,non_consumable,Başlangıç paketi,Starter pack,1.99,79.99
+theme_gold,non_consumable,Altın tema,Golden theme,1.99,79.99

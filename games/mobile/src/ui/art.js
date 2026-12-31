@@ -1,7 +1,7 @@
 // Original vector art, drawn in code.
 import { useId } from 'react';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { chainOf, tierOf } from '../logic/merge';
+import { chainOf, tierOf } from '../domain/merge';
 
 const useSvgId = () => useId().replace(/[^a-zA-Z0-9]/g, '');
 const INK = '#4a2c1a';

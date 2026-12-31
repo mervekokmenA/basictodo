@@ -2,6 +2,7 @@ global.GAME_UNDER_TEST = 'basket';
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: () => [true, null] }));
 jest.mock('expo-secure-store', () => ({ getItemAsync: async () => 'test-key', setItemAsync: async () => {} }));
+jest.mock('expo-web-browser', () => ({ openBrowserAsync: async () => {} }));
 jest.mock('expo-crypto', () => ({ getRandomBytes: (n) => new Uint8Array(n) }));
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'tr' }] }));
 jest.mock('expo-audio', () => ({ createAudioPlayer: () => ({ play() {}, seekTo() {} }) }));
@@ -17,7 +18,7 @@ jest.mock('expo-constants', () => {
     __esModule: true,
     ...actual,
     default: new Proxy(actual.default, {
-      get: (o, k) => (k === 'expoConfig' ? { scheme: 'lezzet', extra: { game: global.GAME_UNDER_TEST, market: 'play' } } : o[k]),
+      get: (o, k) => (k === 'expoConfig' ? { scheme: 'lezzet', extra: { game: global.GAME_UNDER_TEST, market: 'play', apiUrl: 'https://api.test', verifyPublicKey: 'a'.repeat(64) } } : o[k]),
     }),
   };
 });

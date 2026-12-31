@@ -19,6 +19,7 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm test
+      - run: npm ci --prefix ../server
       - run: npm run test:server
       - name: Build the three iOS apps
         run: |

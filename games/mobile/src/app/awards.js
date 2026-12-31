@@ -1,7 +1,7 @@
 import { View } from 'react-native';
-import { ACHIEVEMENTS } from '../logic/economy';
+import { ACHIEVEMENTS } from '../domain/economy';
 import { s, Screen, T } from '../ui/kit';
-import { useGame } from '../ui/state';
+import { useGame } from '../state/game';
 
 export default function Awards() {
   const { data: d, t } = useGame();

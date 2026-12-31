@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { Button, Screen } from '../ui/kit';
-import { useGame } from '../ui/state';
+import { useGame } from '../state/game';
 
 export default function Levels() {
   const { data: d } = useGame();

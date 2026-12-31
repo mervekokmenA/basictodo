@@ -1,8 +1,8 @@
 import { View } from 'react-native';
-import { upgradeCost, UPGRADES } from '../logic/economy';
-import { play } from '../ui/audio';
+import { upgradeCost, UPGRADES } from '../domain/economy';
+import { play } from '../services/audio';
 import { Button, s, Screen, T } from '../ui/kit';
-import { useGame } from '../ui/state';
+import { useGame } from '../state/game';
 
 export default function Upgrades() {
   const { data: d, save, t } = useGame();

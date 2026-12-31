@@ -1,13 +1,14 @@
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { claimDaily, dailyReward } from '../logic/economy';
+import { claimDaily, dailyReward } from '../domain/economy';
 import { Coin, Drink, Food } from '../ui/art';
-import { play } from '../ui/audio';
-import { shopEnabled } from '../ui/iap';
+import { play } from '../services/audio';
+import { shopEnabled } from '../config/env';
 import { Button, Pill, s, T } from '../ui/kit';
 import { Skyline } from '../ui/scenes';
-import { GAME, useGame } from '../ui/state';
+import { GAME } from '../config/env';
+import { useGame } from '../state/game';
 import { F, theme } from '../ui/theme';
 
 export default function Home() {
