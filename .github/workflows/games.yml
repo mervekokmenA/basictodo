@@ -2,26 +2,29 @@ name: games
 on:
   workflow_dispatch:
   push:
-    paths: ['games/**', '.github/workflows/games.yml']
+    paths: ['games/mobile/**', 'games/server/**', '.github/workflows/games.yml']
 permissions:
   contents: read
 jobs:
   ios:
     runs-on: macos-latest
-    timeout-minutes: 40
+    timeout-minutes: 90
     defaults:
       run:
-        working-directory: games/lezzet
+        working-directory: games/mobile
     steps:
       - uses: actions/checkout@v4
-      - name: Install Flutter
-        run: |
-          git clone --depth 1 -b 3.50.4 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
-          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
-      - run: flutter pub get
-      - run: flutter test
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:server
       - name: Build the three iOS apps
         run: |
           for game in cay coffee basket; do
-            tool/build.sh $game appstore --no-codesign
+            GAME=$game npx expo prebuild -p ios --clean
+            (cd ios && xcodebuild -workspace *.xcworkspace -scheme "$(basename *.xcworkspace .xcworkspace)" \
+              -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+              ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -quiet build)
           done

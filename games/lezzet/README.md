@@ -1,5 +1,7 @@
 # Lezzet Games
 
+The games now live in `../mobile` (JavaScript). This Flutter version is the earlier one.
+
 Three games, one Flutter codebase. All art and sound are drawn/synthesized in code.
 
 | Game | Entry point | Android flavor |
