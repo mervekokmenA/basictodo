@@ -1,5 +1,6 @@
 global.GAME_UNDER_TEST = 'basket';
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
+jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: () => [true, null] }));
 jest.mock('expo-secure-store', () => ({ getItemAsync: async () => 'test-key', setItemAsync: async () => {} }));
 jest.mock('expo-crypto', () => ({ getRandomBytes: (n) => new Uint8Array(n) }));
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'tr' }] }));
@@ -37,5 +38,5 @@ test('pantry takes energy and fills the board', async () => {
   await press(app.screen.getByText('Oyna'));
   await press(app.screen.getByTestId('start'));
   for (let i = 0; i < 6; i++) await press(app.screen.getByTestId('spawn_veg'));
-  expect(app.screen.getByText(/⚡9\d/)).toBeTruthy();
+  expect(app.screen.getByText(/^9\d$/)).toBeTruthy();
 });

@@ -1,62 +1,95 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Coin } from './art';
 import { useGame } from './state';
+import { CREAM, F, GOLD, INK, theme } from './theme';
 
-export function Button({ label, onPress, disabled, tonal, small, style, testID }) {
-  const { accent } = useGame();
+/** Chunky button with a raised edge. */
+export function Button({ label, onPress, disabled, tonal, small, gold, icon, style, testID }) {
+  const { data } = useGame();
+  const skin = data.owned.includes('theme_gold') ? GOLD : theme;
+  const face = disabled ? '#cfc6b8' : tonal ? '#fff4df' : skin.main;
+  const edge = disabled ? '#a89e90' : tonal ? '#d9b98a' : skin.dark;
   return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityState={{ disabled: !!disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        s.button,
-        small && s.small,
-        { backgroundColor: tonal ? `${accent}22` : accent, opacity: disabled ? 0.4 : pressed ? 0.7 : 1 },
-        style,
-      ]}>
-      <Text style={[s.label, { color: tonal ? '#222' : '#fff' }]} numberOfLines={2} adjustsFontSizeToFit>
-        {label}
-      </Text>
+    <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} style={style}>
+      {({ pressed }) => (
+        <View style={[s.edge, small && s.smallEdge, { backgroundColor: edge, paddingBottom: pressed ? 1 : small ? 3 : 5, marginTop: pressed ? (small ? 2 : 4) : 0 }]}>
+          <View style={[s.button, small && s.small, { backgroundColor: face }]}>
+            <View style={s.shine} />
+            {icon}
+            <Text style={[s.label, small && { fontSize: 14 }, !tonal && !disabled ? s.onDark : { color: INK }]} numberOfLines={2} adjustsFontSizeToFit>
+              {label}
+            </Text>
+            {gold}
+          </View>
+        </View>
+      )}
     </Pressable>
   );
 }
 
-export function Screen({ title, children, scroll = true }) {
-  const { data } = useGame();
-  const Body = scroll ? ScrollView : View;
+/** HUD capsule: an icon that overlaps a dark pill. */
+export function Pill({ icon, children, style }) {
   return (
-    <SafeAreaView style={s.screen} edges={['bottom', 'left', 'right']}>
-      <Body style={s.flex} contentContainerStyle={scroll ? s.content : undefined}>
-        {title ? <Text style={s.coins}>🪙 {data.coins}</Text> : null}
-        {children}
-      </Body>
-    </SafeAreaView>
-  );
-}
-
-export function Overlay({ children }) {
-  return (
-    <View style={s.overlay}>
-      <View style={s.card}>{children}</View>
+    <View style={[s.pill, style]}>
+      <View style={s.pillIcon}>{icon}</View>
+      <Text style={s.pillText}>{children}</Text>
     </View>
   );
 }
 
+export function Screen({ title, children }) {
+  const { data } = useGame();
+  return (
+    <SafeAreaView style={s.screen} edges={['bottom', 'left', 'right']}>
+      <ScrollView style={s.flex} contentContainerStyle={s.content}>
+        {title ? (
+          <Pill style={{ alignSelf: 'flex-end' }} icon={<Coin size={30} />}>
+            {data.coins}
+          </Pill>
+        ) : null}
+        {children}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+export function Overlay({ title, children }) {
+  return (
+    <View style={s.overlay}>
+      <View style={s.card}>
+        {title ? (
+          <View style={s.ribbon}>
+            <Text style={s.ribbonText}>{title}</Text>
+          </View>
+        ) : null}
+        {children}
+      </View>
+    </View>
+  );
+}
+
+export const T = ({ style, ...props }) => <Text style={[s.text, style]} {...props} />;
+
 export const s = StyleSheet.create({
   flex: { flex: 1 },
-  screen: { flex: 1, backgroundColor: '#fff9f4' },
-  content: { padding: 16, gap: 10 },
-  coins: { alignSelf: 'flex-end', fontSize: 18 },
-  button: { minHeight: 48, borderRadius: 16, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
-  small: { minHeight: 34, borderRadius: 10, paddingHorizontal: 8 },
-  label: { fontSize: 15, fontWeight: '600', textAlign: 'center' },
-  overlay: { ...StyleSheet.absoluteFill, backgroundColor: '#0008', alignItems: 'center', justifyContent: 'center', padding: 24 },
-  card: { backgroundColor: '#fff', borderRadius: 20, padding: 20, gap: 10, alignSelf: 'stretch', alignItems: 'center' },
+  screen: { flex: 1, backgroundColor: CREAM },
+  content: { padding: 16, gap: 12 },
+  text: { fontFamily: F.regular, color: INK, fontSize: 15 },
+  edge: { borderRadius: 20 },
+  smallEdge: { borderRadius: 13 },
+  button: { minHeight: 48, borderRadius: 19, paddingHorizontal: 14, paddingVertical: 4, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  small: { minHeight: 34, borderRadius: 12, paddingHorizontal: 9, paddingVertical: 0 },
+  shine: { position: 'absolute', top: 3, left: 10, right: 10, height: '32%', borderRadius: 12, backgroundColor: '#ffffff30' },
+  label: { fontFamily: F.bold, fontSize: 18, textAlign: 'center', flexShrink: 1 },
+  onDark: { color: '#fff', textShadowColor: '#0006', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 1 },
+  pill: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#3b2414d9', borderRadius: 18, borderWidth: 2, borderColor: '#ffffff55', paddingRight: 12, minHeight: 34, marginLeft: 8 },
+  pillIcon: { marginLeft: -8, marginRight: 4 },
+  pillText: { fontFamily: F.bold, color: '#fff', fontSize: 16 },
+  overlay: { ...StyleSheet.absoluteFill, backgroundColor: '#24120ab0', alignItems: 'center', justifyContent: 'center', padding: 22 },
+  card: { backgroundColor: CREAM, borderRadius: 26, borderWidth: 5, borderColor: '#c98a4b', padding: 20, paddingTop: 34, gap: 10, alignSelf: 'stretch', alignItems: 'center' },
+  ribbon: { position: 'absolute', top: -24, backgroundColor: theme.main, borderRadius: 16, borderWidth: 3, borderColor: '#fff', paddingHorizontal: 24, paddingVertical: 2 },
+  ribbonText: { fontFamily: F.bold, color: '#fff', fontSize: 22 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  item: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#fff', borderRadius: 14, padding: 14, gap: 10 },
-  h1: { fontSize: 32, fontWeight: '700', textAlign: 'center' },
-  h2: { fontSize: 22, fontWeight: '700', textAlign: 'center' },
+  item: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#fff', borderRadius: 18, borderWidth: 2, borderBottomWidth: 5, borderColor: '#ecd3ae', padding: 14, gap: 10 },
 });

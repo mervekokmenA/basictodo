@@ -1,12 +1,12 @@
-import { Switch, Text, View } from 'react-native';
-import { Button, s, Screen } from '../ui/kit';
+import { Switch, View } from 'react-native';
+import { Button, s, Screen, T } from '../ui/kit';
 import { GAME, useGame } from '../ui/state';
 
 export default function Settings() {
   const { data: d, save, t, lang } = useGame();
   const toggle = (key, label) => (
     <View style={s.item}>
-      <Text style={{ fontSize: 16, flex: 1 }}>{label}</Text>
+      <T style={{ fontSize: 16, flex: 1 }}>{label}</T>
       <Switch
         testID={key}
         value={d[key]}
@@ -36,7 +36,7 @@ export default function Settings() {
           />
         ))}
       </View>
-      <Text>{t('Veriler cihazında kalır. Reklam, takip yok.', 'Data stays on your device. No ads, no tracking.')}</Text>
+      <T>{t('Veriler cihazında kalır. Reklam, takip yok.', 'Data stays on your device. No ads, no tracking.')}</T>
     </Screen>
   );
 }

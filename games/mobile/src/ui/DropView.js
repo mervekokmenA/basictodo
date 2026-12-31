@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import Svg, { Circle, Ellipse, G, Line, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { GOAL_Y, newDrop, step } from '../logic/drop';
 import { useGame } from './state';
 
@@ -50,8 +50,32 @@ export function DropView({ onDone }) {
       onResponderTerminate={release}>
       {w > 0 && (
         <Svg width={w} height={h} pointerEvents="none">
-          {[0, 1, 2, 3].map((r) => [0, 1, 2].map((c) => <Rect key={`${r}${c}`} x={w * (0.08 + c * 0.31)} y={h * (0.15 + r * 0.19)} width={w * 0.22} height={h * 0.11} rx="8" fill="#8fb8cc" />))}
-          <Rect y={h * 0.055} width={w} height="10" fill="#6d4c41" />
+          <Defs>
+            <LinearGradient id="facade" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor="#f7c99a" />
+              <Stop offset="1" stopColor="#d9885f" />
+            </LinearGradient>
+          </Defs>
+          <Rect width={w} height={h * 0.1} fill="#9ed8f5" />
+          <Rect y={h * 0.1} width={w} height={h * 0.9} fill="url(#facade)" />
+          {Array.from({ length: 22 }, (_, i) => <Line key={i} x1="0" x2={w} y1={h * 0.1 + i * h * 0.042} y2={h * 0.1 + i * h * 0.042} stroke="#fff" strokeOpacity="0.18" strokeWidth="2" />)}
+          {[0, 1, 2, 3].map((r) => [0, 1, 2].map((c) => {
+            const x = w * (0.08 + c * 0.31);
+            const y = h * (0.15 + r * 0.19);
+            return (
+              <G key={`${r}${c}`}>
+                <Rect x={x - 5} y={y - 5} width={w * 0.22 + 10} height={h * 0.11 + 10} rx="10" fill="#fff6e6" />
+                <Rect x={x} y={y} width={w * 0.22} height={h * 0.11} rx="6" fill={(r + c) % 3 ? '#6fa9c9' : '#ffdf8a'} />
+                <Path d={`M${x} ${y} q${w * 0.07} ${h * 0.05} 0 ${h * 0.11} Z M${x + w * 0.22} ${y} q${-w * 0.07} ${h * 0.05} 0 ${h * 0.11} Z`} fill="#e8645a" />
+                <Line x1={x + w * 0.11} y1={y} x2={x + w * 0.11} y2={y + h * 0.11} stroke="#fff6e6" strokeWidth="3" />
+                <Rect x={x - 9} y={y + h * 0.11 + 4} width={w * 0.22 + 18} height="8" rx="4" fill="#a55a36" />
+                {(r + c) % 2 === 0 && [0.2, 0.5, 0.8].map((k) => <Circle key={k} cx={x + w * 0.22 * k} cy={y + h * 0.11 + 2} r="6" fill={k === 0.5 ? '#ff5c99' : '#4d9a2a'} />)}
+              </G>
+            );
+          }))}
+          <Rect y={h * 0.055} width={w} height="12" fill="#6d4c41" />
+          {Array.from({ length: 18 }, (_, i) => <Rect key={i} x={i * (w / 17)} y={h * 0.012} width="5" height={h * 0.045} rx="2" fill="#6d4c41" />)}
+          <Rect y={h * 0.008} width={w} height="7" rx="3" fill="#8a6355" />
           {state.obstacles.map(({ x: ox, y: oy, kind }) => {
             const cx = ox * w;
             const cy = oy * h;
@@ -75,8 +99,11 @@ export function DropView({ onDone }) {
           <Rect x={state.goal * w - w * 0.14} y={GOAL_Y * h} width={w * 0.28} height={h * 0.1} rx="12" fill="#5d4037" />
           <Circle cx={state.goal * w} cy={(GOAL_Y + 0.06) * h} r={w * 0.055} fill="#e0a77c" />
           {[-1, 1].map((k) => <Circle key={k} cx={state.goal * w + k * w * 0.1} cy={(GOAL_Y + 0.015) * h} r={w * 0.025} fill="#e0a77c" />)}
-          <Line x1={state.anchor * w} y1={h * 0.06} x2={x} y2={y} stroke="#4e342e" strokeWidth="2" />
-          <Path d={`M${x - w * 0.07} ${y} L${x + w * 0.07} ${y} L${x + w * 0.05} ${y + w * 0.08} L${x - w * 0.05} ${y + w * 0.08} Z`} fill={state.hurt > 0 ? '#e53935' : '#b9793f'} />
+          <Line x1={state.anchor * w} y1={h * 0.06} x2={x} y2={y - w * 0.07} stroke="#5d3b22" strokeWidth="3" />
+          <Path d={`M${x - w * 0.07} ${y} Q${x} ${y - w * 0.14} ${x + w * 0.07} ${y}`} stroke="#8a5626" strokeWidth="5" fill="none" />
+          <Ellipse cx={x} cy={y} rx={w * 0.08} ry={w * 0.022} fill="#e0392f" />
+          <Path d={`M${x - w * 0.08} ${y} L${x + w * 0.08} ${y} L${x + w * 0.056} ${y + w * 0.09} L${x - w * 0.056} ${y + w * 0.09} Z`} fill={state.hurt > 0 ? '#e53935' : '#c98a4b'} stroke="#7d4a1e" strokeWidth="2.5" />
+          {[0.3, 0.6].map((k) => <Line key={k} x1={x - w * 0.074 + k * 6} y1={y + w * 0.09 * k} x2={x + w * 0.074 - k * 6} y2={y + w * 0.09 * k} stroke="#7d4a1e" strokeWidth="2" />)}
         </Svg>
       )}
       <Text pointerEvents="none" style={{ position: 'absolute', left: 8, top: 4, fontSize: 20, color: '#c62828' }}>{'♥'.repeat(Math.ceil(state.care * 4))}</Text>

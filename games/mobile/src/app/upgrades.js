@@ -1,7 +1,7 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { upgradeCost, UPGRADES } from '../logic/economy';
 import { play } from '../ui/audio';
-import { Button, s, Screen } from '../ui/kit';
+import { Button, s, Screen, T } from '../ui/kit';
 import { useGame } from '../ui/state';
 
 export default function Upgrades() {
@@ -14,8 +14,8 @@ export default function Upgrades() {
         return (
           <View key={id} style={s.item}>
             <View>
-              <Text style={{ fontSize: 16 }}>{t(tr, en)}</Text>
-              <Text>{'●'.repeat(level) + '○'.repeat(3 - level)}</Text>
+              <T style={{ fontSize: 16 }}>{t(tr, en)}</T>
+              <T>{'●'.repeat(level) + '○'.repeat(3 - level)}</T>
             </View>
             <Button
               small

@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@expo-google-fonts/baloo-2": "^0.4.2",
     "@noble/hashes": "^2.5.1",
     "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "~58.1.5",
@@ -11,6 +12,7 @@
     "expo-build-properties": "~58.0.12",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
+    "expo-font": "^58.0.12",
     "expo-haptics": "~58.0.8",
     "expo-iap": "^6.8.6",
     "expo-linking": "~58.0.18",
@@ -48,7 +50,7 @@
       "**/__tests__/**/*.test.js"
     ],
     "transformIgnorePatterns": [
-      "node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|expo-modules-core|react-native-svg|@noble/hashes|standard-navigation)(/|-|$))"
+      "node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|expo-modules-core|react-native-svg|@noble/hashes|@expo-google-fonts|standard-navigation)(/|-|$))"
     ]
   }
 }
