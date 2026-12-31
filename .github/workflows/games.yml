@@ -1,0 +1,27 @@
+name: games
+on:
+  workflow_dispatch:
+  push:
+    paths: ['games/**', '.github/workflows/games.yml']
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: games/lezzet
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Flutter
+        run: |
+          git clone --depth 1 -b 3.50.4 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get
+      - run: flutter test
+      - name: Build the three iOS apps
+        run: |
+          for game in cay coffee basket; do
+            tool/build.sh $game appstore --no-codesign
+          done

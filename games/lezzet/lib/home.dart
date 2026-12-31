@@ -140,11 +140,12 @@ class Home extends StatelessWidget {
                         Audio.play(Sfx.coin);
                       },
                     ),
-                  _button(
-                    Icons.shopping_bag,
-                    t('Mağaza', 'Shop'),
-                    () => _go(context, Shop(state, store)),
-                  ),
+                  if (shopEnabled)
+                    _button(
+                      Icons.shopping_bag,
+                      t('Mağaza', 'Shop'),
+                      () => _go(context, Shop(state, store)),
+                    ),
                   _button(
                     Icons.emoji_events,
                     t('Başarılar', 'Achievements'),

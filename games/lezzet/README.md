@@ -16,6 +16,17 @@ flutter build appbundle --flavor cay -t lib/main_cay.dart \
   --dart-define=VERIFY_URL=https://YOUR-SERVER/verify
 ```
 
+## Markets
+
+```sh
+tool/build.sh cay play       # Google Play bundle
+tool/build.sh cay appstore   # iOS, needs a Mac and an Apple developer account
+tool/build.sh cay amazon     # also: huawei, samsung (no in-app purchases)
+```
+
+For Apple, set `APPLE_KEY`, `APPLE_KEY_ID`, `APPLE_ISSUER_ID` on the server and
+create the same product ids in App Store Connect.
+
 ## Before publishing
 
 1. Create `android/key.properties` (storeFile, storePassword, keyAlias, keyPassword).
@@ -34,4 +45,4 @@ flutter build appbundle --flavor cay -t lib/main_cay.dart \
 ## Not included
 
 - Ads, leaderboards, cloud save.
-- iOS store setup and iOS purchase verification.
+- Amazon, Huawei and Samsung billing SDKs.

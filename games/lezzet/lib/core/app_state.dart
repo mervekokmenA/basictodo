@@ -45,7 +45,10 @@ class AppState extends ChangeNotifier {
   final SaveData data;
   bool saveFailed = false;
 
-  String get packageName => 'com.mervekokmen.lezzet_games.${game.name}';
+  /// Bundle ids on iOS cannot contain underscores.
+  String get packageName => defaultTargetPlatform == TargetPlatform.iOS
+      ? 'com.mervekokmen.lezzetgames.${game.name}'
+      : 'com.mervekokmen.lezzet_games.${game.name}';
 
   void apply() {
     initLang(data.lang);

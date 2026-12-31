@@ -4,7 +4,9 @@ import { createServer } from 'node:http';
 import { createSign } from 'node:crypto';
 
 export const PRODUCTS = ['coins_small', 'coins_medium', 'coins_large', 'starter_pack', 'theme_gold'];
-export const PACKAGES = ['cay', 'coffee', 'basket'].map((g) => `com.mervekokmen.lezzet_games.${g}`);
+const GAMES = ['cay', 'coffee', 'basket'];
+export const PACKAGES = GAMES.map((g) => `com.mervekokmen.lezzet_games.${g}`);
+export const BUNDLES = GAMES.map((g) => `com.mervekokmen.lezzetgames.${g}`);
 
 const b64 = (v) => Buffer.from(JSON.stringify(v)).toString('base64url');
 
@@ -30,7 +32,51 @@ async function accessToken(account, fetchFn) {
   return (await res.json()).access_token;
 }
 
+// Env: APPLE_KEY (.p8 contents), APPLE_KEY_ID, APPLE_ISSUER_ID.
+function appleToken(bundleId) {
+  const now = Math.floor(Date.now() / 1000);
+  const unsigned = `${b64({ alg: 'ES256', kid: process.env.APPLE_KEY_ID, typ: 'JWT' })}.${b64({
+    iss: process.env.APPLE_ISSUER_ID,
+    iat: now,
+    exp: now + 600,
+    aud: 'appstoreconnect-v1',
+    bid: bundleId,
+  })}`;
+  const sig = createSign('SHA256').update(unsigned)
+    .sign({ key: process.env.APPLE_KEY, dsaEncoding: 'ieee-p1363' }, 'base64url');
+  return `${unsigned}.${sig}`;
+}
+
+async function verifyApple({ packageName, productId, token }, { fetchFn, getToken }) {
+  if (!BUNDLES.includes(packageName) || !PRODUCTS.includes(productId) ||
+      typeof token !== 'string' || !/^[0-9]{1,30}$/.test(token)) {
+    return { status: 400, body: { valid: false } };
+  }
+  try {
+    const auth = getToken ? await getToken() : appleToken(packageName);
+    // Production first, then sandbox (TestFlight and App Review buy there).
+    for (const host of ['api.storekit.itunes.apple.com', 'api.storekit-sandbox.itunes.apple.com']) {
+      const res = await fetchFn(`https://${host}/inApps/v1/transactions/${token}`, {
+        headers: { authorization: `Bearer ${auth}` },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (res.status === 404) continue;
+      if (!res.ok) throw new Error(`apple ${res.status}`);
+      // Trusted because it came straight from Apple over TLS.
+      const { signedTransactionInfo } = await res.json();
+      const tx = JSON.parse(Buffer.from(signedTransactionInfo.split('.')[1], 'base64url'));
+      const valid = tx.bundleId === packageName && tx.productId === productId && !tx.revocationDate;
+      return { status: 200, body: { valid } };
+    }
+    return { status: 200, body: { valid: false } };
+  } catch (error) {
+    console.error('apple verify failed:', error.message);
+    return { status: 502, body: { valid: false } };
+  }
+}
+
 export async function verify(input, { fetchFn = fetch, getToken } = {}) {
+  if (input?.platform === 'ios') return verifyApple(input, { fetchFn, getToken });
   const { packageName, productId, token } = input ?? {};
   if (!PACKAGES.includes(packageName) || !PRODUCTS.includes(productId) ||
       typeof token !== 'string' || token.length < 10 || token.length > 4000) {

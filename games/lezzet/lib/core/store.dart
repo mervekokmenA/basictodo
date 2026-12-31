@@ -5,6 +5,7 @@ import 'dart:io' show HttpClient;
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
+import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart';
 
 import 'app_state.dart';
 
@@ -25,6 +26,13 @@ const products = [
 
 const verifyUrl = String.fromEnvironment('VERIFY_URL');
 
+/// Which market this build is for: play (also the App Store), amazon, huawei,
+/// samsung. Only Google and Apple billing exist; other markets hide the shop.
+const market = String.fromEnvironment('MARKET', defaultValue: 'play');
+const shopEnabled = market == 'play';
+
+bool get _ios => defaultTargetPlatform == TargetPlatform.iOS;
+
 /// Asks our server whether Google really sold this. Fails closed.
 Future<bool> verifyPurchase(
   String package,
@@ -38,6 +46,7 @@ Future<bool> verifyPurchase(
     req.headers.set('content-type', 'application/json');
     req.write(
       jsonEncode({
+        'platform': _ios ? 'ios' : 'android',
         'packageName': package,
         'productId': productId,
         'token': token,
@@ -62,7 +71,7 @@ class Store extends ChangeNotifier {
   StreamSubscription<List<PurchaseDetails>>? _sub;
 
   Future<void> init() async {
-    if (kIsWeb) return;
+    if (kIsWeb || !shopEnabled) return;
     try {
       final iap = InAppPurchase.instance;
       _sub = iap.purchaseStream.listen(
@@ -79,12 +88,27 @@ class Store extends ChangeNotifier {
         );
         details = {for (final d in r.productDetails) d.id: d};
         // Retry anything paid for but not yet verified and consumed.
-        await iap.restorePurchases();
+        if (_ios) {
+          // Restoring asks for the Apple ID password, so only retry what is unfinished.
+          await _retryApple();
+        } else {
+          await iap.restorePurchases();
+        }
       }
     } catch (_) {
       available = false;
     }
     notifyListeners();
+  }
+
+  Future<void> _retryApple() async {
+    for (final tx in await SK2Transaction.unfinishedTransactions()) {
+      if (await verifyPurchase(app.packageName, tx.productId, tx.id)) {
+        grant(tx.productId, tx.id);
+        final id = int.tryParse(tx.id);
+        if (id != null) await SK2Transaction.finish(id);
+      }
+    }
   }
 
   Future<void> buy(Product p) async {
@@ -120,11 +144,11 @@ class Store extends ChangeNotifier {
       var finish = p.status != PurchaseStatus.pending;
       if (p.status == PurchaseStatus.purchased ||
           p.status == PurchaseStatus.restored) {
-        final ok = await verifyPurchase(
-          app.packageName,
-          p.productID,
-          p.verificationData.serverVerificationData,
-        );
+        // Apple is verified by transaction id, Google by purchase token.
+        final token = _ios
+            ? p.purchaseID ?? ''
+            : p.verificationData.serverVerificationData;
+        final ok = await verifyPurchase(app.packageName, p.productID, token);
         if (ok) {
           grant(
             p.productID,

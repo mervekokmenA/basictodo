@@ -28,3 +28,24 @@ test('http: rejects bad method and bad json', async (t) => {
   assert.equal((await fetch(url)).status, 405);
   assert.equal((await fetch(url, { method: 'POST', body: '{' })).status, 400);
 });
+
+const apple = { platform: 'ios', packageName: 'com.mervekokmen.lezzetgames.cay', productId: 'coins_small', token: '2000000123' };
+const signed = (tx) => `h.${Buffer.from(JSON.stringify(tx)).toString('base64url')}.s`;
+const store = (tx, statuses = [200]) => ({
+  getToken: async () => 't',
+  fetchFn: async () => {
+    const status = statuses.shift() ?? 404;
+    return { status, ok: status === 200, json: async () => ({ signedTransactionInfo: signed(tx) }) };
+  },
+});
+const tx = { bundleId: apple.packageName, productId: apple.productId };
+
+test('apple: matching transaction, sandbox fallback, refunds, mismatches', async () => {
+  assert.equal((await verify(apple, store(tx))).body.valid, true);
+  assert.equal((await verify(apple, store(tx, [404, 200]))).body.valid, true);
+  assert.equal((await verify(apple, store(tx, [404, 404]))).body.valid, false);
+  assert.equal((await verify(apple, store({ ...tx, revocationDate: 1 }))).body.valid, false);
+  assert.equal((await verify(apple, store({ ...tx, productId: 'coins_large' }))).body.valid, false);
+  assert.equal((await verify(apple, store(tx, [500]))).status, 502);
+  assert.equal((await verify({ ...apple, token: '../x' }, store(tx))).status, 400);
+});
