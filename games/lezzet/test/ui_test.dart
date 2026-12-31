@@ -120,7 +120,9 @@ void main() {
   }
 
   testWidgets('basket: merge, send, drop game, reward', (t) async {
-    final data = SaveData()..tutorialSeen = true;
+    final data = SaveData()
+      ..tutorialSeen = true
+      ..lang = 'tr';
     final state = await boot(t, GameId.basket, data);
     await tapText(t, 'Oyna');
     await t.tap(find.byKey(const Key('spawn_veg')));
