@@ -37,6 +37,8 @@ android {
         versionName = flutter.versionName
     }
 
+    buildFeatures { resValues = true }
+
     flavorDimensions += "game"
     productFlavors {
         listOf("cay" to "Çay Ocağı", "coffee" to "Coffee Cart", "basket" to "Basket Bistro").forEach { (id, label) ->
