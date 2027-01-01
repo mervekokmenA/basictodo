@@ -1,7 +1,7 @@
 ﻿# Platformdan bağımsız testler
 $ErrorActionPreference = 'Stop'
 $lib = Join-Path $PSScriptRoot '../lib'
-foreach ($m in 'Core', 'Registry', 'Native', 'Accounts', 'Edge', 'Files', 'Traces') { . (Join-Path $lib "$m.ps1") }
+foreach ($m in 'Core', 'Registry', 'Native', 'Accounts', 'Edge', 'Files', 'Traces', 'History', 'MsAccounts') { . (Join-Path $lib "$m.ps1") }
 $script:hata = 0
 function Assert($Kosul, $Ad) { if ($Kosul) { "OK   $Ad" } else { "HATA $Ad"; $script:hata++ } }
 
@@ -66,5 +66,22 @@ try {
     Assert ((Test-CerezAlani '.claude.ai' 'Claude') -and -not (Test-CerezAlani 'claude.kotu.com' 'Claude')) 'çerez alanı'
     $r = Remove-ProgramIzi $bul 'Claude' $kokler
     Assert ($r.Silinen -eq 4 -and (Test-Path (Join-Path $iz 'Baska'))) 'yalnız izler silinir'
+
+    $g = Join-Path $dizin 'gecici'; $dis = Join-Path $dizin 'dis'
+    [void](New-Item -ItemType Directory "$g/alt", $dis -Force)
+    Set-Content "$g/alt/a" 'x'; Set-Content "$dis/kalsin" 'x'
+    [void](New-Item -ItemType SymbolicLink -Path "$g/bag" -Target $dis)
+    $r = Clear-Gecmis @(New-Gecmis 'test' 'Icerik' $g)
+    Assert ($r.Silinen -eq 1 -and @(Get-ChildItem $g).Count -eq 0) 'geçmiş silinir'
+    Assert (Test-Path "$dis/kalsin") 'bağlantı hedefi korunur'
+    $pl = Join-Path $dizin 'places.sqlite'
+    [IO.File]::WriteAllBytes($pl, [byte[]]@())
+    foreach ($q in 'CREATE TABLE moz_historyvisits(id)', 'CREATE TABLE moz_inputhistory(id)',
+        'CREATE TABLE moz_places(url, foreign_count)', "INSERT INTO moz_places VALUES('gez',0),('imli',1)") {
+        [void][TemizlikSqlite]::Query($pl, $q, $null)
+    }
+    $r = Clear-Gecmis @(New-Gecmis 'ff' 'Firefox' $pl)
+    $kalan = [TemizlikSqlite]::Query($pl, 'SELECT url FROM moz_places', $null)
+    Assert ($r.Hatalar.Count -eq 0 -and $kalan.Length -eq 1 -and $kalan[0][0] -eq 'imli') 'yer imi korunur'
 } finally { Remove-Item -LiteralPath $dizin -Recurse -Force }
 if ($script:hata) { exit 1 }

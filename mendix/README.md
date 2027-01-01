@@ -6,6 +6,8 @@
 - Kayıt Defteri: sahipsiz kayıtları bulur, siler.
 - Eski E-postalar: tarayıcı ve program önerilerini kaldırır.
 - Kalıntı Dosyalar: silinmiş program klasörlerini bulur.
+- Geçmişi Temizle: tarayıcı ve Windows geçmişini siler.
+- Microsoft önerilerini sıfırla: tüm Microsoft oturumlarını kapatır.
 - Edge Kaldır: Edge'i siler, WebView2 kalır.
 
 Yedekler ve günlük: `%LOCALAPPDATA%\Mendix`

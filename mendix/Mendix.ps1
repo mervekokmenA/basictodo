@@ -11,7 +11,7 @@ function Confirm-Islem([string]$Metin) {
 }
 
 try {
-    foreach ($m in 'Core', 'Registry', 'Native', 'Accounts', 'Edge', 'Files', 'Traces') { . (Join-Path $PSScriptRoot "lib\$m.ps1") }
+    foreach ($m in 'Core', 'Registry', 'Native', 'Accounts', 'Edge', 'Files', 'Traces', 'History', 'MsAccounts') { . (Join-Path $PSScriptRoot "lib\$m.ps1") }
     if (-not (Test-Yonetici)) { Show-Mesaj 'Baslat.bat ile çalıştırın (yönetici).' 'Error'; exit 1 }
 } catch { Show-Mesaj "Açılamadı: $($_.Exception.Message)" 'Error'; exit 1 }
 
@@ -51,7 +51,7 @@ function New-Sekme([string]$Baslik) {
 
 function Add-Satir($Liste, $Nesne, [string[]]$Hucreler) {
     $i = New-Object Windows.Forms.ListViewItem $Hucreler[0]
-    foreach ($h in $Hucreler[1..($Hucreler.Count - 1)]) { [void]$i.SubItems.Add($h) }
+    foreach ($h in @($Hucreler | Select-Object -Skip 1)) { [void]$i.SubItems.Add($h) }
     $i.Tag = $Nesne
     [void]$Liste.Items.Add($i)
 }
@@ -167,6 +167,15 @@ Add-Dugme $hesap.Panel 'İşaretlileri kaldır' {
     }
 }
 
+Add-Dugme $hesap.Panel 'Microsoft önerilerini sıfırla' {
+    Invoke-Guvenli {
+        if (-not (Confirm-Islem "Tüm Microsoft uygulamalarından çıkış yapılır.`nOffice, Teams, OneDrive, Edge kapatılır.`nDevam edilsin mi?")) { return }
+        Show-Sonuc (Reset-MsHesaplari)
+        Show-Mesaj "Kalan hesapları açılan ayar sayfasından kaldırın.`nSonra bilgisayarı yeniden başlatın."
+        Start-Process 'ms-settings:emailandaccounts'
+    }
+}
+
 # 3) Kalıntı dosyalar
 $dosya = New-Sekme 'Kalıntı Dosyalar'
 foreach ($c in @(@('Klasör', 560), @('Boyut (MB)', 100), @('Son değişim', 120), @('Program dosyası', 120))) {
@@ -196,6 +205,22 @@ function Remove-Secili([switch]$Kalici) {
 Add-Dugme $dosya.Panel 'Tara' $dosyaTara
 Add-Dugme $dosya.Panel "Geri Dönüşüm'e gönder" { Remove-Secili }
 Add-Dugme $dosya.Panel 'Kalıcı sil' { Remove-Secili -Kalici }
+
+# Geçmişi temizle
+$gecmis = New-Sekme 'Geçmişi Temizle'
+[void]$gecmis.Liste.Columns.Add('Geçmiş türü', 600)
+Invoke-Command { try { foreach ($g in @(Get-GecmisKatalogu)) { Add-Satir $gecmis.Liste $g @($g.Ad) } }
+    catch { Write-Gunluk $_.Exception.Message 'HATA' } }
+Add-Dugme $gecmis.Panel 'Tümünü seç' { foreach ($i in $gecmis.Liste.Items) { $i.Checked = $true } }
+Add-Dugme $gecmis.Panel 'Seçilenleri temizle' {
+    Invoke-Guvenli {
+        $secili = @($gecmis.Liste.CheckedItems | ForEach-Object { $_.Tag })
+        if (-not $secili.Count) { return }
+        if (-not (Confirm-Islem "$($secili.Count) tür geçmiş silinsin mi?`nGeri alınamaz.")) { return }
+        if (-not (Close-Tarayici)) { return }
+        Show-Sonuc (Clear-Gecmis $secili)
+    }
+}
 
 # 4) Edge
 $edge = New-Object Windows.Forms.TabPage 'Edge Kaldır'
