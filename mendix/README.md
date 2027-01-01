@@ -9,6 +9,7 @@
 - Kalıntı Dosyalar: silinmiş program klasörlerini bulur.
 - Geçmişi Temizle: tarayıcı ve Windows geçmişini siler.
 - Microsoft önerilerini sıfırla: tüm Microsoft oturumlarını kapatır.
+- Diğer Alanlar: bozuk kısayol, görev, hizmet, güvenlik duvarı, PATH.
 - Edge Kaldır: Edge'i siler, WebView2 kalır.
 
 Yedekler ve günlük: `%LOCALAPPDATA%\Mendix`

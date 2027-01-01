@@ -1,7 +1,7 @@
 ﻿# Platformdan bağımsız testler
 $ErrorActionPreference = 'Stop'
 $lib = Join-Path $PSScriptRoot '../lib'
-foreach ($m in 'Core', 'Registry', 'Native', 'Accounts', 'Edge', 'Files', 'Traces', 'History', 'MsAccounts', 'Games') { . (Join-Path $lib "$m.ps1") }
+foreach ($m in 'Core', 'Registry', 'Native', 'Accounts', 'Edge', 'Files', 'Traces', 'History', 'MsAccounts', 'Games', 'Other') { . (Join-Path $lib "$m.ps1") }
 $script:hata = 0
 function Assert($Kosul, $Ad) { if ($Kosul) { "OK   $Ad" } else { "HATA $Ad"; $script:hata++ } }
 
@@ -89,5 +89,7 @@ try {
     Assert ((Get-KayitDurumu ([pscustomobject]@{ DisplayName = 'X'; Publisher = 'Y' })) -eq 'Silinmiş') 'hayalet bulunur'
     Assert (Test-YolParcasi 'C:\EA Games\The Sims 4\Game\TS4.exe' 'The Sims™ 4') 'oyun yolu eşleşir'
     Assert (-not (Test-YolParcasi 'C:\Windows\notepad.exe' 'The Sims™ 4')) 'ilgisiz yol korunur'
+
+    Assert ((Get-PathTemiz 'C:\a;C:\yok;C:\b' { param($y) $y -eq 'C:\yok' }) -eq 'C:\a;C:\b') 'PATH sırası korunur'
 } finally { Remove-Item -LiteralPath $dizin -Recurse -Force }
 if ($script:hata) { exit 1 }

@@ -46,6 +46,9 @@ function Get-GecmisKatalogu {
     }
     New-Gecmis 'Çalıştırılan program izleri (UserAssist)' 'Kayit' "$explorer\UserAssist"
     New-Gecmis 'Prefetch dosyaları' 'Icerik' "$env:SystemRoot\Prefetch"
+    New-Gecmis 'Çökme ve hata raporları' 'Icerik' @("$y\CrashDumps", "$env:ProgramData\Microsoft\Windows\WER", "$y\Microsoft\Windows\WER", "$env:SystemRoot\Minidump")
+    New-Gecmis 'Küçük resim önbelleği' 'Icerik' "$y\Microsoft\Windows\Explorer"
+    New-Gecmis 'Windows Update indirme önbelleği' 'Icerik' "$env:SystemRoot\SoftwareDistribution\Download"
     New-Gecmis 'DNS önbelleği' 'Komut' @() { Clear-DnsClientCache }
     New-Gecmis 'Geri Dönüşüm Kutusu' 'Komut' @() { Clear-RecycleBin -Force -ErrorAction Stop }
     New-Gecmis 'Windows olay günlükleri' 'Komut' @() {

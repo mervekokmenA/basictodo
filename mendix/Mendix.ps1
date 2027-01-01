@@ -11,7 +11,7 @@ function Confirm-Islem([string]$Metin) {
 }
 
 try {
-    foreach ($m in 'Core', 'Registry', 'Native', 'Accounts', 'Edge', 'Files', 'Traces', 'History', 'MsAccounts', 'Games') { . (Join-Path $PSScriptRoot "lib\$m.ps1") }
+    foreach ($m in 'Core', 'Registry', 'Native', 'Accounts', 'Edge', 'Files', 'Traces', 'History', 'MsAccounts', 'Games', 'Other') { . (Join-Path $PSScriptRoot "lib\$m.ps1") }
     if (-not (Test-Yonetici)) { Show-Mesaj 'Baslat.bat ile çalıştırın (yönetici).' 'Error'; exit 1 }
 } catch { Show-Mesaj "Açılamadı: $($_.Exception.Message)" 'Error'; exit 1 }
 
@@ -132,8 +132,10 @@ Add-Dugme $oyun.Panel 'Her şeyi tara' {
         }
         & $kayitTara
         & $dosyaTara
+        & $digerTara
         Show-Mesaj ("Silinmiş/şüpheli program: $($oyun.Liste.Items.Count)`n" +
-            "Sahipsiz kayıt: $($kayit.Liste.Items.Count)`nKalıntı klasör: $($dosya.Liste.Items.Count)`n`nHer sekmeyi kontrol edip silin.")
+            "Sahipsiz kayıt: $($kayit.Liste.Items.Count)`nKalıntı klasör: $($dosya.Liste.Items.Count)`n" +
+            "Diğer alanlar: $($diger.Liste.Items.Count)`n`nHer sekmeyi kontrol edip silin.")
     }
 }
 Add-Dugme $oyun.Panel 'Seçilenlerin izlerini tara' {
@@ -259,6 +261,27 @@ Add-Dugme $gecmis.Panel 'Seçilenleri temizle' {
         if (-not (Confirm-Islem "$($secili.Count) tür geçmiş silinsin mi?`nGeri alınamaz.")) { return }
         if (-not (Close-Tarayici)) { return }
         Show-Sonuc (Clear-Gecmis $secili)
+    }
+}
+
+# Gözden kaçan alanlar
+$diger = New-Sekme 'Diğer Alanlar'
+foreach ($c in @(@('Tür', 130), @('Ad', 420), @('Eksik hedef', 400))) { [void]$diger.Liste.Columns.Add($c[0], $c[1]) }
+$digerTara = {
+    Invoke-Guvenli {
+        $diger.Liste.Items.Clear()
+        foreach ($b in @(Find-Diger)) { Add-Satir $diger.Liste $b @($b.Tur, $b.Ad, $b.Hedef) }
+    }
+}
+Add-Dugme $diger.Panel 'Tara' $digerTara
+Add-Dugme $diger.Panel 'Tümünü seç' { foreach ($i in $diger.Liste.Items) { $i.Checked = $true } }
+Add-Dugme $diger.Panel 'Seçilenleri sil' {
+    Invoke-Guvenli {
+        $secili = @($diger.Liste.CheckedItems | ForEach-Object { $_.Tag })
+        if ($secili.Count -and (Confirm-Islem "$($secili.Count) öğe silinsin mi?")) {
+            Show-Sonuc (Remove-Diger $secili)
+            & $digerTara
+        }
     }
 }
 
