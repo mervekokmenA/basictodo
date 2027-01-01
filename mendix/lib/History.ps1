@@ -44,6 +44,8 @@ function Get-GecmisKatalogu {
         $null = [Windows.ApplicationModel.DataTransfer.Clipboard, Windows.ApplicationModel.DataTransfer, ContentType = WindowsRuntime]
         $null = [Windows.ApplicationModel.DataTransfer.Clipboard]::ClearHistory()
     }
+    New-Gecmis 'Çalıştırılan program izleri (UserAssist)' 'Kayit' "$explorer\UserAssist"
+    New-Gecmis 'Prefetch dosyaları' 'Icerik' "$env:SystemRoot\Prefetch"
     New-Gecmis 'DNS önbelleği' 'Komut' @() { Clear-DnsClientCache }
     New-Gecmis 'Geri Dönüşüm Kutusu' 'Komut' @() { Clear-RecycleBin -Force -ErrorAction Stop }
     New-Gecmis 'Windows olay günlükleri' 'Komut' @() {

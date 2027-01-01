@@ -11,7 +11,7 @@ function Confirm-Islem([string]$Metin) {
 }
 
 try {
-    foreach ($m in 'Core', 'Registry', 'Native', 'Accounts', 'Edge', 'Files', 'Traces', 'History', 'MsAccounts') { . (Join-Path $PSScriptRoot "lib\$m.ps1") }
+    foreach ($m in 'Core', 'Registry', 'Native', 'Accounts', 'Edge', 'Files', 'Traces', 'History', 'MsAccounts', 'Games') { . (Join-Path $PSScriptRoot "lib\$m.ps1") }
     if (-not (Test-Yonetici)) { Show-Mesaj 'Baslat.bat ile çalıştırın (yönetici).' 'Error'; exit 1 }
 } catch { Show-Mesaj "Açılamadı: $($_.Exception.Message)" 'Error'; exit 1 }
 
@@ -110,8 +110,42 @@ Add-Dugme $tam.Panel '3) İşaretlileri kalıcı sil' {
         if (-not $secili.Count) { return }
         if (-not (Confirm-Islem "$($secili.Count) öğe kalıcı silinsin mi?`nOturum ve ayarlar gider.")) { return }
         if (-not (Close-Program $script:SonTerim) -or -not (Close-Tarayici)) { return }
+        # Silinecek klasörlerden çalışan süreçleri kapat
+        foreach ($k in @($secili | Where-Object { $_.Tur -eq 'Klasor' })) {
+            Get-Process | Where-Object { $_.Id -ne $PID -and $_.Path -and $_.Path.StartsWith("$($k.Yol)\", 'OrdinalIgnoreCase') } |
+                Stop-Process -Force -ErrorAction SilentlyContinue
+        }
         Show-Sonuc (Remove-ProgramIzi $secili $script:SonTerim)
-        & $tamTara
+        $tam.Liste.Items.Clear()
+    }
+}
+
+# Oyunlar ve hayalet kayıtlar
+$oyun = New-Sekme 'Oyunlar ve Hayaletler'
+foreach ($c in @(@('Ad', 420), @('Yayıncı', 260), @('Durum', 160))) { [void]$oyun.Liste.Columns.Add($c[0], $c[1]) }
+Add-Dugme $oyun.Panel 'Listele' {
+    Invoke-Guvenli {
+        $oyun.Liste.Items.Clear()
+        foreach ($p in @(Get-OyunVeHayalet)) { Add-Satir $oyun.Liste $p @($p.Ad, $p.Yayinci, $p.Durum) }
+        if ($oyun.Liste.Items.Count -eq 0) { Show-Mesaj 'Kayıt yok.' }
+    }
+}
+Add-Dugme $oyun.Panel 'Seçilenlerin izlerini tara' {
+    Invoke-Guvenli {
+        $secili = @($oyun.Liste.CheckedItems | ForEach-Object { $_.Tag })
+        if (-not $secili.Count -or -not (Close-Tarayici)) { return }
+        $tam.Liste.Items.Clear()
+        $kutu.Text = ''; $script:SonTerim = ''
+        $gorulen = @{}
+        foreach ($p in $secili) {
+            if (-not (Test-Terim $p.Ad)) { continue }
+            foreach ($i in @(Find-ProgramIzi $p.Ad)) {
+                $anahtar = "$($i.Tur)|$($i.Yol)|$($i.Ek)"
+                if (-not $gorulen.ContainsKey($anahtar)) { $gorulen[$anahtar] = $true; Add-Satir $tam.Liste $i @($i.Tur, $i.Yol, $i.Ek) }
+            }
+        }
+        foreach ($s in $tam.Liste.Items) { $s.Checked = $true }
+        $sekmeler.SelectedTab = $tam.Liste.Parent
     }
 }
 

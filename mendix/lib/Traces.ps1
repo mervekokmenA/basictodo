@@ -3,6 +3,7 @@ class IzBulgusu {
     [ValidateSet('Klasor','Dosya','KayitAnahtari','KayitDegeri','Kimlik','Cerez')][string]$Tur
     [string]$Yol
     [string]$Ek
+    [string]$Terim
 }
 
 $script:YasakTerimler = @('microsoft', 'windows', 'system', 'software', 'program', 'programs', 'common', 'classes',
@@ -115,9 +116,12 @@ function Find-OturumIzi([string]$Terim) {
 
 function Find-ProgramIzi([string]$Terim) {
     if (-not (Test-Terim $Terim)) { throw 'Ad çok kısa veya korumalı.' }
-    Find-DosyaIzi $Terim
-    Find-KayitIzi $Terim
-    Find-OturumIzi $Terim
+    $izler = @(
+        Find-DosyaIzi $Terim (@(Get-IzKokleri) + @(Get-OyunKokleri))
+        Find-KayitIzi $Terim
+        Find-OyunKaydi $Terim
+        Find-OturumIzi $Terim)
+    foreach ($i in $izler) { $i.Terim = $Terim; $i }
 }
 
 # Güvenlik: silmeden önce eşleşme yeniden doğrulanır
@@ -126,8 +130,15 @@ function Test-IzIzni([IzBulgusu]$Iz, [string]$Terim, $Kokler) {
     switch ($Iz.Tur) {
         'Cerez' { return Test-CerezAlani $Iz.Ek $Terim }
         'Kimlik' { return (ConvertTo-SadeAd $Iz.Yol).Contains((ConvertTo-SadeAd $Terim)) }
-        'KayitDegeri' { return (($Iz.Yol -replace '^HK(CU|LM)\\', '') -in $script:RunKok, $script:RunOnceKok) -and (Test-IzAdi $Iz.Ek $Terim) }
-        'KayitAnahtari' { return $Iz.Yol -match '^HK(CU|LM)\\SOFTWARE\\.+' -and ($Iz.Yol -match '\\Uninstall\\[^\\]+$' -or (Test-IzAdi ($Iz.Yol -split '\\')[-1] $Terim)) }
+        'KayitDegeri' { 
+            $alt = $Iz.Yol -replace '^HK(CU|LM)\\', ''
+            if ($alt -in $script:RunKok, $script:RunOnceKok) { return Test-IzAdi $Iz.Ek $Terim }
+            return ($alt -in $script:MuiKok, $script:UyumKok) -and (Test-YolParcasi $Iz.Ek $Terim)
+        }
+        'KayitAnahtari' {
+            if ($Iz.Yol -match '^HKCU\\System\\GameConfigStore\\Children\\[^\\]+$') { return Test-YolParcasi $Iz.Ek $Terim }
+            return $Iz.Yol -match '^HK(CU|LM)\\SOFTWARE\\.+' -and ($Iz.Yol -match '\\Uninstall\\[^\\]+$' -or (Test-IzAdi ($Iz.Yol -split '\\')[-1] $Terim))
+        }
         default {
             $ust = Split-Path $Iz.Yol -Parent
             foreach ($k in $Kokler) {
@@ -141,12 +152,13 @@ function Test-IzIzni([IzBulgusu]$Iz, [string]$Terim, $Kokler) {
     }
 }
 
-function Remove-ProgramIzi([IzBulgusu[]]$Izler, [string]$Terim, $Kokler = @(Get-IzKokleri)) {
+function Remove-ProgramIzi([IzBulgusu[]]$Izler, [string]$Terim, $Kokler = @(@(Get-IzKokleri) + @(Get-OyunKokleri))) {
     $klasor = New-YedekKlasoru
     $silinen = 0; $hatalar = @(); $no = 0
     foreach ($i in $Izler) {
         try {
-            if (-not (Test-IzIzni $i $Terim $Kokler)) { throw 'İzin verilmeyen öğe' }
+            $ad = if ($i.Terim) { $i.Terim } else { $Terim }
+            if (-not (Test-IzIzni $i $ad $Kokler)) { throw 'İzin verilmeyen öğe' }
             $no++
             switch ($i.Tur) {
                 'Klasor' {

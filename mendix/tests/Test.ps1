@@ -1,7 +1,7 @@
 ﻿# Platformdan bağımsız testler
 $ErrorActionPreference = 'Stop'
 $lib = Join-Path $PSScriptRoot '../lib'
-foreach ($m in 'Core', 'Registry', 'Native', 'Accounts', 'Edge', 'Files', 'Traces', 'History', 'MsAccounts') { . (Join-Path $lib "$m.ps1") }
+foreach ($m in 'Core', 'Registry', 'Native', 'Accounts', 'Edge', 'Files', 'Traces', 'History', 'MsAccounts', 'Games') { . (Join-Path $lib "$m.ps1") }
 $script:hata = 0
 function Assert($Kosul, $Ad) { if ($Kosul) { "OK   $Ad" } else { "HATA $Ad"; $script:hata++ } }
 
@@ -83,5 +83,11 @@ try {
     $r = Clear-Gecmis @(New-Gecmis 'ff' 'Firefox' $pl)
     $kalan = [TemizlikSqlite]::Query($pl, 'SELECT url FROM moz_places', $null)
     Assert ($r.Hatalar.Count -eq 0 -and $kalan.Length -eq 1 -and $kalan[0][0] -eq 'imli') 'yer imi korunur'
+
+    $sims = [pscustomobject]@{ DisplayName = 'The Sims™ 4'; Publisher = 'Electronic Arts, Inc.' }
+    Assert ((Get-KayitDurumu $sims) -eq 'Oyun') 'oyun listelenir'
+    Assert ((Get-KayitDurumu ([pscustomobject]@{ DisplayName = 'X'; Publisher = 'Y' })) -eq 'Kaldırıcı yok') 'hayalet listelenir'
+    Assert (Test-YolParcasi 'C:\EA Games\The Sims 4\Game\TS4.exe' 'The Sims™ 4') 'oyun yolu eşleşir'
+    Assert (-not (Test-YolParcasi 'C:\Windows\notepad.exe' 'The Sims™ 4')) 'ilgisiz yol korunur'
 } finally { Remove-Item -LiteralPath $dizin -Recurse -Force }
 if ($script:hata) { exit 1 }
