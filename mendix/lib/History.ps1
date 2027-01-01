@@ -49,6 +49,16 @@ function Get-GecmisKatalogu {
     New-Gecmis 'Çökme ve hata raporları' 'Icerik' @("$y\CrashDumps", "$env:ProgramData\Microsoft\Windows\WER", "$y\Microsoft\Windows\WER", "$env:SystemRoot\Minidump")
     New-Gecmis 'Küçük resim önbelleği' 'Icerik' "$y\Microsoft\Windows\Explorer"
     New-Gecmis 'Windows Update indirme önbelleği' 'Icerik' "$env:SystemRoot\SoftwareDistribution\Download"
+    New-Gecmis 'Windows Güvenliği koruma geçmişi' 'Komut' @() {
+        $d = "$env:ProgramData\Microsoft\Windows Defender\Scans\History\Service\DetectionHistory"
+        if (-not (Test-Path -LiteralPath $d)) { return }
+        # Okunamazsa hata ver: sessizce başarılı sayılmaz
+        $null = Get-ChildItem -LiteralPath $d -Force -ErrorAction Stop
+        if (Clear-Klasor $d) { throw "Windows izin vermedi. Elle silin: $d" }
+    }
+    New-Gecmis 'İnternet geçici dosyaları' 'Icerik' "$y\Microsoft\Windows\INetCache"
+    New-Gecmis 'Güvenilirlik izleyicisi kayıtları' 'Icerik' "$env:ProgramData\Microsoft\RAC"
+    New-Gecmis 'Teslim İyileştirme önbelleği' 'Komut' @() { Delete-DeliveryOptimizationCache -Force -ErrorAction Stop }
     New-Gecmis 'DNS önbelleği' 'Komut' @() { Clear-DnsClientCache }
     New-Gecmis 'Geri Dönüşüm Kutusu' 'Komut' @() { Clear-RecycleBin -Force -ErrorAction Stop }
     New-Gecmis 'Windows olay günlükleri' 'Komut' @() {

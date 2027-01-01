@@ -68,7 +68,10 @@ function Get-OyunVeHayalet {
 function Get-OyunKokleri {
     $belgeler = [Environment]::GetFolderPath('MyDocuments')
     if ($belgeler) { @{ Yol = $belgeler; Derin = $true } }
-    if ($env:USERPROFILE) { @{ Yol = "$env:USERPROFILE\Saved Games"; Derin = $true } }
+    if ($env:USERPROFILE) {
+        @{ Yol = "$env:USERPROFILE\Saved Games"; Derin = $true }
+        @{ Yol = "$env:USERPROFILE\Downloads"; Derin = $false }
+    }
     if (${env:ProgramFiles(x86)}) { @{ Yol = "${env:ProgramFiles(x86)}\Steam\steamapps\common"; Derin = $false } }
 }
 
