@@ -121,6 +121,8 @@ function Clear-DefenderGecmisi {
     foreach ($d in $kokler) {
         if (-not (Test-Path -LiteralPath $d)) { continue }
         & takeown.exe /f $d /r /d y 2>&1 | Out-Null
+        # Var olan Reddet girdisi /grant ile üzerine yazılmaz; önce sıfırlanır
+        & icacls.exe $d /reset /t /c 2>&1 | Out-Null
         & icacls.exe $d /grant '*S-1-5-32-544:(OI)(CI)F' /t /c 2>&1 | Out-Null
         $kalan += Clear-Klasor $d
     }
