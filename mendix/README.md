@@ -15,6 +15,7 @@
 Yedekler ve günlük: `%LOCALAPPDATA%\Mendix`
 
 Sınırlar:
+- Oyun izleri: Windows Oyun Gezgini (GameUX), uyumluluk önbelleği, Steam ekran görüntüleri dahil edilir.
 - Silinmiş Steam oyununun adı kalmadıysa `userdata` eşleşmez.
 - Kalıntı listesi tahmindir; taşınabilir programlar görünebilir.
 - Son 30 günde değişen klasörler listelenmez.

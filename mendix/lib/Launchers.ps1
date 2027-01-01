@@ -47,6 +47,8 @@ function Find-SteamIzi([string]$Terim, [string]$Kok = (Get-SteamKoku)) {
             $yollar = @((Join-Path $apps "shadercache/$no"), (Join-Path $apps "workshop/content/$no"))
             $yollar += @(Get-ChildItem -LiteralPath (Join-Path $Kok 'userdata') -Directory -ErrorAction SilentlyContinue |
                 ForEach-Object { Join-Path $_.FullName $no })
+            $yollar += @(Get-ChildItem -LiteralPath (Join-Path $Kok 'userdata') -Directory -ErrorAction SilentlyContinue |
+                ForEach-Object { Join-Path $_.FullName "760\remote\$no" })  # ekran görüntüleri
             foreach ($y in $yollar) { if (Test-Path -LiteralPath $y) { New-Iz 'Oyun' (Get-Item -LiteralPath $y).FullName $ad } }
         }
     }

@@ -120,8 +120,8 @@ function Find-ProgramIzi([string]$Terim) {
         Find-DosyaIzi $Terim (@(Get-IzKokleri) + @(Get-OyunKokleri) + @(Get-DiskKokleri))
         Find-SteamIzi $Terim
         Find-EpicIzi $Terim
-        Find-KayitIzi $Terim
         Find-OyunKaydi $Terim
+        Find-KayitIzi $Terim
         Find-OturumIzi $Terim)
     $gorulen = @{}
     foreach ($i in $izler) {
@@ -144,6 +144,7 @@ function Test-IzIzni([IzBulgusu]$Iz, [string]$Terim, $Kokler) {
         }
         'KayitAnahtari' {
             if ($Iz.Yol -match '^HKCU\\System\\GameConfigStore\\Children\\[^\\]+$') { return Test-YolParcasi $Iz.Ek $Terim }
+            if ($Iz.Yol -match "^HKCU\\$([regex]::Escape($script:GameUxKok))\\[^\\]+`$") { return Test-IzAdi $Iz.Ek $Terim }
             return $Iz.Yol -match '^HK(CU|LM)\\SOFTWARE\\.+' -and ($Iz.Yol -match '\\Uninstall\\[^\\]+$' -or (Test-IzAdi ($Iz.Yol -split '\\')[-1] $Terim))
         }
         default {

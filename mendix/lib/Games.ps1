@@ -9,6 +9,7 @@ $script:OyunYayincisi = 'Electronic Arts|Ubisoft|Rockstar|Valve|Epic Games|Riot|
 $script:OyunYolu = '\\(steamapps|EA Games|Origin Games|Epic Games|Ubisoft|Rockstar Games|Riot Games|GOG Galaxy|XboxGames)\\'
 $script:UyumKok = 'SOFTWARE\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Compatibility Assistant\Store'
 $script:OyunDepoKok = 'System\GameConfigStore\Children'
+$script:GameUxKok = 'SOFTWARE\Microsoft\Windows\CurrentVersion\GameUX\Games'
 
 function Get-Alan($Nesne, [string]$Ad) {
     if ($Nesne.PSObject.Properties[$Ad]) { return [string]$Nesne.$Ad }
@@ -94,10 +95,19 @@ function Find-OyunKaydi([string]$Terim) {
             }
         }
         $ana = $taban.OpenSubKey($script:OyunDepoKok)
-        if ($null -eq $ana) { return }
-        foreach ($ad in $ana.GetSubKeyNames()) {
-            $yol = [string]$ana.OpenSubKey($ad).GetValue('MatchedExeFullPath')
-            if (Test-YolParcasi $yol $Terim) { New-Iz 'KayitAnahtari' "HKCU\$($script:OyunDepoKok)\$ad" $yol }
+        if ($ana) {
+            foreach ($ad in $ana.GetSubKeyNames()) {
+                $yol = [string]$ana.OpenSubKey($ad).GetValue('MatchedExeFullPath')
+                if (Test-YolParcasi $yol $Terim) { New-Iz 'KayitAnahtari' "HKCU\$($script:OyunDepoKok)\$ad" $yol }
+            }
+        }
+        # Windows Oyun Gezgini: başarım ve istatistik önbelleği
+        $ana = $taban.OpenSubKey($script:GameUxKok)
+        if ($ana) {
+            foreach ($ad in $ana.GetSubKeyNames()) {
+                $baslik = [string]$ana.OpenSubKey($ad).GetValue('Title')
+                if ($baslik -and (Test-IzAdi $baslik $Terim)) { New-Iz 'KayitAnahtari' "HKCU\$($script:GameUxKok)\$ad" $baslik }
+            }
         }
     } finally { $taban.Close() }
 }
