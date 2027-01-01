@@ -49,13 +49,7 @@ function Get-GecmisKatalogu {
     New-Gecmis 'Çökme ve hata raporları' 'Icerik' @("$y\CrashDumps", "$env:ProgramData\Microsoft\Windows\WER", "$y\Microsoft\Windows\WER", "$env:SystemRoot\Minidump")
     New-Gecmis 'Küçük resim önbelleği' 'Icerik' "$y\Microsoft\Windows\Explorer"
     New-Gecmis 'Windows Update indirme önbelleği' 'Icerik' "$env:SystemRoot\SoftwareDistribution\Download"
-    New-Gecmis 'Windows Güvenliği koruma geçmişi' 'Komut' @() {
-        $d = "$env:ProgramData\Microsoft\Windows Defender\Scans\History\Service\DetectionHistory"
-        if (-not (Test-Path -LiteralPath $d)) { return }
-        # Okunamazsa hata ver: sessizce başarılı sayılmaz
-        $null = Get-ChildItem -LiteralPath $d -Force -ErrorAction Stop
-        if (Clear-Klasor $d) { throw "Windows izin vermedi. Elle silin: $d" }
-    }
+    New-Gecmis 'Windows Güvenliği koruma geçmişi' 'Komut' @() { Clear-DefenderGecmisi }
     New-Gecmis 'İnternet geçici dosyaları' 'Icerik' "$y\Microsoft\Windows\INetCache"
     New-Gecmis 'Güvenilirlik izleyicisi kayıtları' 'Icerik' "$env:ProgramData\Microsoft\RAC"
     New-Gecmis 'Teslim İyileştirme önbelleği' 'Komut' @() { Delete-DeliveryOptimizationCache -Force -ErrorAction Stop }
@@ -116,4 +110,22 @@ function Clear-Gecmis([GecmisOgesi[]]$Ogeler) {
         }
     }
     return [pscustomobject]@{ Silinen = $silinen; Hatalar = $hatalar; Yedek = 'Yok (geçmiş yedeklenmez)' }
+}
+
+# Defender geçmişi SYSTEM'e ait: önce sahiplik alınır
+function Clear-DefenderGecmisi {
+    if (-not (Test-Yonetici)) { throw 'Yönetici yetkisi gerekli.' }
+    $kokler = @("$env:ProgramData\Microsoft\Windows Defender\Scans\History\Service\DetectionHistory",
+        "$env:ProgramData\Microsoft\Windows Defender\Scans\History\Service\Store")
+    $kalan = 0
+    foreach ($d in $kokler) {
+        if (-not (Test-Path -LiteralPath $d)) { continue }
+        & takeown.exe /f $d /r /d y 2>&1 | Out-Null
+        & icacls.exe $d /grant '*S-1-5-32-544:(OI)(CI)F' /t /c 2>&1 | Out-Null
+        $kalan += Clear-Klasor $d
+    }
+    foreach ($g in 'Microsoft-Windows-Windows Defender/Operational') {
+        & wevtutil.exe cl $g 2>$null
+    }
+    if ($kalan) { throw "$kalan öğe hâlâ kullanımda; yeniden başlatıp tekrar deneyin." }
 }
