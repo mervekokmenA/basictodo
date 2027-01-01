@@ -1,0 +1,18 @@
+# Temizlik Aracı (Windows 10/11)
+
+Çalıştırma: `Baslat.bat` çift tıkla.
+
+- Kayıt Defteri: sahipsiz kayıtları bulur, siler.
+- Eski E-postalar: tarayıcı ve program önerilerini kaldırır.
+- Edge Kaldır: Edge'i siler, WebView2 kalır.
+
+Yedekler ve günlük: `%LOCALAPPDATA%\TemizlikAraci`
+
+Sınırlar:
+- `SOFTWARE\<üretici>` artıkları taranmaz.
+- Tarayıcı eşitlemesi açıksa adresler geri gelebilir.
+- Firefox kayıtlı parolaları şifreli, silinmez.
+- Bazı Windows sürümleri Edge kaldırmayı engeller.
+- Yedeklerde eski adresler durur; işiniz bitince silin.
+
+Test: `pwsh tests/Test.ps1`

@@ -1,0 +1,126 @@
+﻿# Temizlik Aracı - arayüz
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+[Windows.Forms.Application]::EnableVisualStyles()
+
+function Show-Mesaj([string]$Metin, [string]$Simge = 'Information') {
+    [void][Windows.Forms.MessageBox]::Show($Metin, 'Temizlik Aracı', 'OK', $Simge)
+}
+function Confirm-Islem([string]$Metin) {
+    return ([Windows.Forms.MessageBox]::Show($Metin, 'Onay', 'YesNo', 'Warning', 'Button2') -eq 'Yes')
+}
+
+try {
+    foreach ($m in 'Core', 'Registry', 'Native', 'Accounts', 'Edge') { . (Join-Path $PSScriptRoot "lib\$m.ps1") }
+    if (-not (Test-Yonetici)) { Show-Mesaj 'Baslat.bat ile çalıştırın (yönetici).' 'Error'; exit 1 }
+} catch { Show-Mesaj "Açılamadı: $($_.Exception.Message)" 'Error'; exit 1 }
+
+# Hata yakalayan olay sarmalayıcı
+function Invoke-Guvenli([scriptblock]$Is) {
+    try { $form.Cursor = 'WaitCursor'; & $Is }
+    catch { Write-Gunluk $_.Exception.Message 'HATA'; Show-Mesaj "Hata: $($_.Exception.Message)" 'Error' }
+    finally { $form.Cursor = 'Default' }
+}
+
+function Add-Dugme($Panel, [string]$Metin, [scriptblock]$Is) {
+    $d = New-Object Windows.Forms.Button
+    $d.Text = $Metin; $d.AutoSize = $true; $d.Add_Click($Is)
+    $Panel.Controls.Add($d)
+}
+
+function New-Sekme([string]$Baslik) {
+    $s = New-Object Windows.Forms.TabPage $Baslik
+    $liste = New-Object Windows.Forms.ListView
+    $liste.View = 'Details'; $liste.CheckBoxes = $true; $liste.FullRowSelect = $true; $liste.Dock = 'Fill'
+    $panel = New-Object Windows.Forms.FlowLayoutPanel
+    $panel.Dock = 'Bottom'; $panel.Height = 40
+    $s.Controls.Add($liste); $s.Controls.Add($panel)
+    $sekmeler.TabPages.Add($s)
+    return @{ Liste = $liste; Panel = $panel }
+}
+
+function Add-Satir($Liste, $Nesne, [string[]]$Hucreler) {
+    $i = New-Object Windows.Forms.ListViewItem $Hucreler[0]
+    foreach ($h in $Hucreler[1..($Hucreler.Count - 1)]) { [void]$i.SubItems.Add($h) }
+    $i.Tag = $Nesne
+    [void]$Liste.Items.Add($i)
+}
+
+function Show-Sonuc($S) {
+    $m = "Silinen: $($S.Silinen)`nYedek: $($S.Yedek)"
+    if ($S.Hatalar.Count) { $m += "`n`nHatalar:`n" + (($S.Hatalar | Select-Object -First 10) -join "`n") }
+    Show-Mesaj $m
+}
+
+$form = New-Object Windows.Forms.Form
+$form.Text = 'Temizlik Aracı'; $form.Size = '1000,640'; $form.StartPosition = 'CenterScreen'
+$sekmeler = New-Object Windows.Forms.TabControl
+$sekmeler.Dock = 'Fill'; $form.Controls.Add($sekmeler)
+
+# 1) Kayıt defteri
+$kayit = New-Sekme 'Kayıt Defteri'
+foreach ($c in @(@('Kayıt', 230), @('Anahtar', 420), @('Eksik dosya', 300))) { [void]$kayit.Liste.Columns.Add($c[0], $c[1]) }
+$kayitTara = {
+    Invoke-Guvenli {
+        $kayit.Liste.Items.Clear()
+        foreach ($b in @(Find-SahipsizKayit)) {
+            Add-Satir $kayit.Liste $b @($b.Kaynak, "$($b.Kovan)\$($b.AltAnahtar) $($b.DegerAdi)", ($b.EksikYollar -join '; '))
+        }
+        if ($kayit.Liste.Items.Count -eq 0) { Show-Mesaj 'Sahipsiz kayıt yok.' }
+    }
+}
+Add-Dugme $kayit.Panel 'Tara' $kayitTara
+Add-Dugme $kayit.Panel 'Tümünü seç' { foreach ($i in $kayit.Liste.Items) { $i.Checked = $true } }
+Add-Dugme $kayit.Panel 'Seçilenleri sil' {
+    Invoke-Guvenli {
+        $secili = @($kayit.Liste.CheckedItems | ForEach-Object { $_.Tag })
+        if ($secili.Count -and (Confirm-Islem "$($secili.Count) kayıt silinsin mi?")) {
+            Show-Sonuc (Remove-SahipsizKayit $secili)
+            & $kayitTara
+        }
+    }
+}
+
+# 2) Eski e-postalar
+$hesap = New-Sekme 'Eski E-postalar'
+foreach ($c in @(@('E-posta', 280), @('Uygulama', 220), @('Tür', 140), @('Konum', 330))) { [void]$hesap.Liste.Columns.Add($c[0], $c[1]) }
+$hesapTara = {
+    Invoke-Guvenli {
+        $hesap.Liste.Items.Clear()
+        foreach ($h in @(Find-EskiHesap)) { Add-Satir $hesap.Liste $h @($h.Eposta, $h.Uygulama, $h.Tur, $h.Konum) }
+        if ($hesap.Liste.Items.Count -eq 0) { Show-Mesaj 'E-posta bulunamadı.' }
+    }
+}
+Add-Dugme $hesap.Panel 'Tara' $hesapTara
+Add-Dugme $hesap.Panel 'Seçili adresin tümünü işaretle' {
+    $adresler = @($hesap.Liste.SelectedItems | ForEach-Object { $_.Tag.Eposta })
+    foreach ($i in $hesap.Liste.Items) { if ($adresler -contains $i.Tag.Eposta) { $i.Checked = $true } }
+}
+Add-Dugme $hesap.Panel 'İşaretlileri kaldır' {
+    Invoke-Guvenli {
+        $secili = @($hesap.Liste.CheckedItems | ForEach-Object { $_.Tag })
+        if (-not $secili.Count) { return }
+        $uyari = "$($secili.Count) öğe silinsin mi?`nKayıtlı girişlerde parola da silinir.`nKimlik Yöneticisi kayıtları yedeklenmez.`nÇerez silme oturumları kapatır."
+        if (-not (Confirm-Islem $uyari)) { return }
+        $acik = @(Get-AcikTarayici)
+        if ($acik.Count) {
+            if (-not (Confirm-Islem 'Açık tarayıcılar kapatılsın mı?')) { return }
+            $acik | Stop-Process -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 2
+        }
+        Show-Sonuc (Remove-EskiHesap $secili)
+        & $hesapTara
+    }
+}
+
+# 3) Edge
+$edge = New-Object Windows.Forms.TabPage 'Edge Kaldır'
+$edgePanel = New-Object Windows.Forms.FlowLayoutPanel
+$edgePanel.Dock = 'Fill'; $edge.Controls.Add($edgePanel); $sekmeler.TabPages.Add($edge)
+Add-Dugme $edgePanel "Microsoft Edge'i kaldır" {
+    Invoke-Guvenli {
+        if (Confirm-Islem 'Edge kaldırılsın mı?') { Show-Mesaj (Remove-Edge) }
+    }
+}
+
+[void]$form.ShowDialog()
