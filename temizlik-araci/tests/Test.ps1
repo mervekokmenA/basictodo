@@ -1,7 +1,7 @@
 ﻿# Platformdan bağımsız testler
 $ErrorActionPreference = 'Stop'
 $lib = Join-Path $PSScriptRoot '../lib'
-foreach ($m in 'Core', 'Registry', 'Native', 'Accounts', 'Edge') { . (Join-Path $lib "$m.ps1") }
+foreach ($m in 'Core', 'Registry', 'Native', 'Accounts', 'Edge', 'Files') { . (Join-Path $lib "$m.ps1") }
 $script:hata = 0
 function Assert($Kosul, $Ad) { if ($Kosul) { "OK   $Ad" } else { "HATA $Ad"; $script:hata++ } }
 
@@ -39,5 +39,19 @@ try {
     $kalan = [TemizlikSqlite]::Query($db, 'SELECT value FROM autofill ORDER BY value', $null)
     Assert ($kalan.Length -eq 2 -and $kalan[1][0] -eq 'yeni@ornek.com') 'diğerleri korunur'
     Assert (@(Get-ChildItem $s.Yedek -Filter 'db-*').Count -eq 1) 'yedek alınır'
+
+    $kok = Join-Path $dizin 'kok'
+    foreach ($ad in 'EskiOyun', 'Kurulu App', 'Microsoft') {
+        [void](New-Item -ItemType Directory (Join-Path $kok $ad) -Force)
+        Set-Content (Join-Path $kok "$ad/a.txt") 'x'
+    }
+    $izler = @{ Adlar = @('kuruluapp'); Yollar = @() }
+    $k = @(Find-KalintiKlasor -Kokler $kok -Izler $izler -EnAzGun -1)
+    Assert ($k.Count -eq 1 -and (Split-Path $k[0].Yol -Leaf) -eq 'EskiOyun') 'kalıntı bulunur'
+    Assert (Test-KlasorKullanimda (Join-Path $kok 'EskiOyun') @() @((Join-Path $kok 'EskiOyun/x.exe'))) 'kullanılan yol korunur'
+    $r = Remove-KalintiKlasor $k -Kokler $dizin -Kalici
+    Assert ($r.Silinen -eq 0) 'kök dışı reddedilir'
+    $r = Remove-KalintiKlasor $k -Kokler $kok -Kalici
+    Assert ($r.Silinen -eq 1 -and -not (Test-Path $k[0].Yol)) 'kalıntı silinir'
 } finally { Remove-Item -LiteralPath $dizin -Recurse -Force }
 if ($script:hata) { exit 1 }

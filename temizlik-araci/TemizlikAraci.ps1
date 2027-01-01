@@ -11,7 +11,7 @@ function Confirm-Islem([string]$Metin) {
 }
 
 try {
-    foreach ($m in 'Core', 'Registry', 'Native', 'Accounts', 'Edge') { . (Join-Path $PSScriptRoot "lib\$m.ps1") }
+    foreach ($m in 'Core', 'Registry', 'Native', 'Accounts', 'Edge', 'Files') { . (Join-Path $PSScriptRoot "lib\$m.ps1") }
     if (-not (Test-Yonetici)) { Show-Mesaj 'Baslat.bat ile çalıştırın (yönetici).' 'Error'; exit 1 }
 } catch { Show-Mesaj "Açılamadı: $($_.Exception.Message)" 'Error'; exit 1 }
 
@@ -20,6 +20,16 @@ function Invoke-Guvenli([scriptblock]$Is) {
     try { $form.Cursor = 'WaitCursor'; & $Is }
     catch { Write-Gunluk $_.Exception.Message 'HATA'; Show-Mesaj "Hata: $($_.Exception.Message)" 'Error' }
     finally { $form.Cursor = 'Default' }
+}
+
+# Açık tarayıcı veritabanlarını kilitler
+function Close-Tarayici {
+    $acik = @(Get-AcikTarayici)
+    if ($acik.Count -eq 0) { return $true }
+    if (-not (Confirm-Islem 'Açık tarayıcılar kapatılsın mı?')) { return $false }
+    $acik | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 2
+    return $true
 }
 
 function Add-Dugme($Panel, [string]$Metin, [scriptblock]$Is) {
@@ -87,6 +97,7 @@ foreach ($c in @(@('E-posta', 280), @('Uygulama', 220), @('Tür', 140), @('Konum
 $hesapTara = {
     Invoke-Guvenli {
         $hesap.Liste.Items.Clear()
+        if (-not (Close-Tarayici)) { return }
         foreach ($h in @(Find-EskiHesap)) { Add-Satir $hesap.Liste $h @($h.Eposta, $h.Uygulama, $h.Tur, $h.Konum) }
         if ($hesap.Liste.Items.Count -eq 0) { Show-Mesaj 'E-posta bulunamadı.' }
     }
@@ -102,18 +113,43 @@ Add-Dugme $hesap.Panel 'İşaretlileri kaldır' {
         if (-not $secili.Count) { return }
         $uyari = "$($secili.Count) öğe silinsin mi?`nKayıtlı girişlerde parola da silinir.`nKimlik Yöneticisi kayıtları yedeklenmez.`nÇerez silme oturumları kapatır."
         if (-not (Confirm-Islem $uyari)) { return }
-        $acik = @(Get-AcikTarayici)
-        if ($acik.Count) {
-            if (-not (Confirm-Islem 'Açık tarayıcılar kapatılsın mı?')) { return }
-            $acik | Stop-Process -Force -ErrorAction SilentlyContinue
-            Start-Sleep -Seconds 2
-        }
+        if (-not (Close-Tarayici)) { return }
         Show-Sonuc (Remove-EskiHesap $secili)
         & $hesapTara
     }
 }
 
-# 3) Edge
+# 3) Kalıntı dosyalar
+$dosya = New-Sekme 'Kalıntı Dosyalar'
+foreach ($c in @(@('Klasör', 560), @('Boyut (MB)', 100), @('Son değişim', 120), @('Program dosyası', 120))) {
+    [void]$dosya.Liste.Columns.Add($c[0], $c[1])
+}
+$dosyaTara = {
+    Invoke-Guvenli {
+        $dosya.Liste.Items.Clear()
+        foreach ($k in @(Find-KalintiKlasor)) {
+            $exe = if ($k.ExeVar) { 'Var' } else { 'Yok' }
+            Add-Satir $dosya.Liste $k @($k.Yol, "$($k.BoyutMB)", $k.SonDegisim.ToString('dd.MM.yyyy'), $exe)
+        }
+        if ($dosya.Liste.Items.Count -eq 0) { Show-Mesaj 'Kalıntı klasör yok.' }
+    }
+}
+function Remove-Secili([switch]$Kalici) {
+    Invoke-Guvenli {
+        $secili = @($dosya.Liste.CheckedItems | ForEach-Object { $_.Tag })
+        if (-not $secili.Count) { return }
+        $soru = if ($Kalici) { 'KALICI silinsin mi? Geri alınamaz.' } else { "Geri Dönüşüm'e gönderilsin mi?" }
+        if (Confirm-Islem "$($secili.Count) klasör. $soru") {
+            Show-Sonuc (Remove-KalintiKlasor $secili -Kalici:$Kalici)
+            & $dosyaTara
+        }
+    }
+}
+Add-Dugme $dosya.Panel 'Tara' $dosyaTara
+Add-Dugme $dosya.Panel "Geri Dönüşüm'e gönder" { Remove-Secili }
+Add-Dugme $dosya.Panel 'Kalıcı sil' { Remove-Secili -Kalici }
+
+# 4) Edge
 $edge = New-Object Windows.Forms.TabPage 'Edge Kaldır'
 $edgePanel = New-Object Windows.Forms.FlowLayoutPanel
 $edgePanel.Dock = 'Fill'; $edge.Controls.Add($edgePanel); $sekmeler.TabPages.Add($edge)
@@ -123,4 +159,5 @@ Add-Dugme $edgePanel "Microsoft Edge'i kaldır" {
     }
 }
 
-[void]$form.ShowDialog()
+try { [void]$form.ShowDialog() }
+catch { Write-Gunluk $_.Exception.Message 'HATA'; Show-Mesaj "Hata: $($_.Exception.Message)" 'Error'; exit 1 }

@@ -4,11 +4,14 @@
 
 - Kayıt Defteri: sahipsiz kayıtları bulur, siler.
 - Eski E-postalar: tarayıcı ve program önerilerini kaldırır.
+- Kalıntı Dosyalar: silinmiş program klasörlerini bulur.
 - Edge Kaldır: Edge'i siler, WebView2 kalır.
 
 Yedekler ve günlük: `%LOCALAPPDATA%\TemizlikAraci`
 
 Sınırlar:
+- Kalıntı listesi tahmindir; taşınabilir programlar görünebilir.
+- Son 30 günde değişen klasörler listelenmez.
 - `SOFTWARE\<üretici>` artıkları taranmaz.
 - Tarayıcı eşitlemesi açıksa adresler geri gelebilir.
 - Firefox kayıtlı parolaları şifreli, silinmez.
