@@ -121,13 +121,19 @@ Add-Dugme $tam.Panel '3) İşaretlileri kalıcı sil' {
 }
 
 # Oyunlar ve hayalet kayıtlar
-$oyun = New-Sekme 'Oyunlar ve Hayaletler'
+$oyun = New-Sekme 'Silinmiş Programlar'
 foreach ($c in @(@('Ad', 420), @('Yayıncı', 260), @('Durum', 160))) { [void]$oyun.Liste.Columns.Add($c[0], $c[1]) }
-Add-Dugme $oyun.Panel 'Listele' {
+Add-Dugme $oyun.Panel 'Her şeyi tara' {
     Invoke-Guvenli {
         $oyun.Liste.Items.Clear()
-        foreach ($p in @(Get-OyunVeHayalet)) { Add-Satir $oyun.Liste $p @($p.Ad, $p.Yayinci, $p.Durum) }
-        if ($oyun.Liste.Items.Count -eq 0) { Show-Mesaj 'Kayıt yok.' }
+        foreach ($p in @(Get-OyunVeHayalet)) {
+            Add-Satir $oyun.Liste $p @($p.Ad, $p.Yayinci, $p.Durum)
+            if ($p.Durum -eq 'Silinmiş') { $oyun.Liste.Items[$oyun.Liste.Items.Count - 1].Checked = $true }
+        }
+        & $kayitTara
+        & $dosyaTara
+        Show-Mesaj ("Silinmiş/şüpheli program: $($oyun.Liste.Items.Count)`n" +
+            "Sahipsiz kayıt: $($kayit.Liste.Items.Count)`nKalıntı klasör: $($dosya.Liste.Items.Count)`n`nHer sekmeyi kontrol edip silin.")
     }
 }
 Add-Dugme $oyun.Panel 'Seçilenlerin izlerini tara' {

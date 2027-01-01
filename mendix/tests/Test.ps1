@@ -85,8 +85,8 @@ try {
     Assert ($r.Hatalar.Count -eq 0 -and $kalan.Length -eq 1 -and $kalan[0][0] -eq 'imli') 'yer imi korunur'
 
     $sims = [pscustomobject]@{ DisplayName = 'The Sims™ 4'; Publisher = 'Electronic Arts, Inc.' }
-    Assert ((Get-KayitDurumu $sims) -eq 'Oyun') 'oyun listelenir'
-    Assert ((Get-KayitDurumu ([pscustomobject]@{ DisplayName = 'X'; Publisher = 'Y' })) -eq 'Kaldırıcı yok') 'hayalet listelenir'
+    Assert ((Get-KayitDurumu $sims) -eq 'Silinmiş') 'silinmiş oyun bulunur'
+    Assert ((Get-KayitDurumu ([pscustomobject]@{ DisplayName = 'X'; Publisher = 'Y' })) -eq 'Silinmiş') 'hayalet bulunur'
     Assert (Test-YolParcasi 'C:\EA Games\The Sims 4\Game\TS4.exe' 'The Sims™ 4') 'oyun yolu eşleşir'
     Assert (-not (Test-YolParcasi 'C:\Windows\notepad.exe' 'The Sims™ 4')) 'ilgisiz yol korunur'
 } finally { Remove-Item -LiteralPath $dizin -Recurse -Force }

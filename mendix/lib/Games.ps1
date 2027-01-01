@@ -15,16 +15,39 @@ function Get-Alan($Nesne, [string]$Ad) {
     return ''
 }
 
-# Listeye girecek durum; girmeyecekse boş
+# Program dosyası hâlâ duruyor mu
+function Test-ProgramDosyasi([string]$Konum, [string]$Simge) {
+    if ($Simge -and (Split-Path $Simge -Leaf) -notmatch '^unins' -and $Simge -match '\.exe$' -and (Test-Path -LiteralPath $Simge)) { return $true }
+    if ($Konum -match '^[A-Za-z]:\\.' -and (Test-Path -LiteralPath $Konum)) {
+        return [bool](Get-ChildItem -LiteralPath $Konum -Recurse -Filter *.exe -File -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -notmatch '^unins' } | Select-Object -First 1)
+    }
+    return $false
+}
+
+# Silinmiş / Belirsiz / Kurulu oyun; listelenmeyecekse boş
 function Get-KayitDurumu($P) {
     if (-not (Get-Alan $P 'DisplayName') -or (Get-Alan $P 'SystemComponent') -eq '1') { return '' }
     $yayinci = Get-Alan $P 'Publisher'
-    $kaldirici = Get-Alan $P 'UninstallString'
-    if ($yayinci -match $script:OyunYayincisi -or ((Get-Alan $P 'InstallLocation') + '\') -match $script:OyunYolu) { return 'Oyun' }
-    if ($yayinci -match 'Microsoft') { return '' }
-    if (-not $kaldirici -or (Get-Alan $P 'NoRemove') -eq '1') { return 'Kaldırıcı yok' }
-    $exe = Get-ExeYolu $kaldirici
-    if ($exe -and (Test-YolEksik $exe)) { return 'Dosyası yok' }
+    $konum = (Get-Alan $P 'InstallLocation').Trim('"', ' ')
+    $oyun = $yayinci -match $script:OyunYayincisi -or ($konum + '\') -match $script:OyunYolu
+    if (-not $oyun -and $yayinci -match 'Microsoft') { return '' }
+    $saglam = if ($oyun) { 'Kurulu oyun' } else { '' }
+    if ((Get-Alan $P 'WindowsInstaller') -eq '1') { return $saglam }
+    # Takılı olmayan sürücü: karar verilmez
+    if ($konum -match '^[A-Za-z]:') {
+        $surucu = New-Object IO.DriveInfo($konum.Substring(0, 1))
+        if (-not $surucu.IsReady -or $surucu.DriveType -ne 'Fixed') { return $saglam }
+    }
+    $komut = Get-Alan $P 'UninstallString'
+    $exe = Get-ExeYolu $komut
+    $bozuk = -not $komut -or (Get-Alan $P 'NoRemove') -eq '1' -or ($exe -and (Test-YolEksik $exe))
+    if (Test-ProgramDosyasi $konum (Get-ExeYolu (Get-Alan $P 'DisplayIcon'))) {
+        if ($bozuk) { return 'Belirsiz' }
+        return $saglam
+    }
+    if ($bozuk -or (Test-YolEksik $konum)) { return 'Silinmiş' }
+    if ($oyun) { return 'Belirsiz' }
     return ''
 }
 

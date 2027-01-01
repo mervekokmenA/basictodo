@@ -2,7 +2,7 @@
 
 Çalıştırma: `Baslat.bat` çift tıkla.
 
-- Oyunlar ve Hayaletler: eski oyun kayıtlarını ve izlerini siler.
+- Silinmiş Programlar: her şeyi tarar; program ve oyun izlerini siler.
 - Tam Temizlik: programı kaldırır, oturum dahil izleri siler.
 - Kayıt Defteri: sahipsiz kayıtları bulur, siler.
 - Eski E-postalar: tarayıcı ve program önerilerini kaldırır.
