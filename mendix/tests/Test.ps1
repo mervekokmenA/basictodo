@@ -91,5 +91,12 @@ try {
     Assert (-not (Test-YolParcasi 'C:\Windows\notepad.exe' 'The Sims™ 4')) 'ilgisiz yol korunur'
 
     Assert ((Get-PathTemiz 'C:\a;C:\yok;C:\b' { param($y) $y -eq 'C:\yok' }) -eq 'C:\a;C:\b') 'PATH sırası korunur'
+
+    Assert ((Get-DuvarProgrami 'v2.31|Action=Allow|App=C:\Oyun\a.exe|Name=x|' 'C:\Windows') -eq 'C:\Oyun\a.exe') 'duvar kuralı okunur'
+    Assert ($null -eq (Get-DuvarProgrami 'v2.31|App=C:\WINDOWS\ehome\e.exe|' 'C:\Windows')) 'Windows kuralı atlanır'
+    $script:Onbellek = @{}
+    $a = @(Get-Onbellekli 'k' { ,@('h1', 'h2') }); $b = @(Get-Onbellekli 'k' { 'yok' })
+    Assert ($a.Count -eq $b.Count) 'önbellek tutarlı'
+    $script:Onbellek = $null
 } finally { Remove-Item -LiteralPath $dizin -Recurse -Force }
 if ($script:hata) { exit 1 }

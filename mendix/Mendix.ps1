@@ -56,6 +56,12 @@ function Add-Satir($Liste, $Nesne, [string[]]$Hucreler) {
     [void]$Liste.Items.Add($i)
 }
 
+# Satırlar tek tek çizilmez
+function Update-Liste($Liste, [scriptblock]$Is) {
+    $Liste.BeginUpdate()
+    try { & $Is } finally { $Liste.EndUpdate() }
+}
+
 function Show-Sonuc($S) {
     $m = "Silinen: $($S.Silinen)`nYedek: $($S.Yedek)"
     if ($S.Hatalar.Count) { $m += "`n`nHatalar:`n" + (($S.Hatalar | Select-Object -First 10) -join "`n") }
@@ -92,8 +98,10 @@ $tamTara = {
         $script:SonTerim = $kutu.Text.Trim()
         if (-not (Test-Terim $script:SonTerim)) { Show-Mesaj 'Program adı yazın (ör. Claude).'; return }
         if (-not (Close-Program $script:SonTerim) -or -not (Close-Tarayici)) { return }
+        Update-Liste $tam.Liste {
         foreach ($i in @(Find-ProgramIzi $script:SonTerim)) { Add-Satir $tam.Liste $i @($i.Tur, $i.Yol, $i.Ek) }
-        foreach ($s in $tam.Liste.Items) { $s.Checked = $true }
+        }
+        Update-Liste $tam.Liste { foreach ($s in $tam.Liste.Items) { $s.Checked = $true } }
         if ($tam.Liste.Items.Count -eq 0) { Show-Mesaj 'İz bulunamadı.' }
     }
 }
@@ -126,9 +134,11 @@ foreach ($c in @(@('Ad', 420), @('Yayıncı', 260), @('Durum', 160))) { [void]$o
 Add-Dugme $oyun.Panel 'Her şeyi tara' {
     Invoke-Guvenli {
         $oyun.Liste.Items.Clear()
+        Update-Liste $oyun.Liste {
         foreach ($p in @(Get-OyunVeHayalet)) {
             Add-Satir $oyun.Liste $p @($p.Ad, $p.Yayinci, $p.Durum)
             if ($p.Durum -eq 'Silinmiş') { $oyun.Liste.Items[$oyun.Liste.Items.Count - 1].Checked = $true }
+        }
         }
         & $kayitTara
         & $dosyaTara
@@ -145,14 +155,15 @@ Add-Dugme $oyun.Panel 'Seçilenlerin izlerini tara' {
         $tam.Liste.Items.Clear()
         $kutu.Text = ''; $script:SonTerim = ''
         $gorulen = @{}
-        foreach ($p in $secili) {
+        $script:Onbellek = @{}
+        try { foreach ($p in $secili) {
             if (-not (Test-Terim $p.Ad)) { continue }
             foreach ($i in @(Find-ProgramIzi $p.Ad)) {
                 $anahtar = "$($i.Tur)|$($i.Yol)|$($i.Ek)"
                 if (-not $gorulen.ContainsKey($anahtar)) { $gorulen[$anahtar] = $true; Add-Satir $tam.Liste $i @($i.Tur, $i.Yol, $i.Ek) }
             }
-        }
-        foreach ($s in $tam.Liste.Items) { $s.Checked = $true }
+        } } finally { $script:Onbellek = $null }
+        Update-Liste $tam.Liste { foreach ($s in $tam.Liste.Items) { $s.Checked = $true } }
         $sekmeler.SelectedTab = $tam.Liste.Parent
     }
 }
@@ -163,14 +174,16 @@ foreach ($c in @(@('Kayıt', 230), @('Anahtar', 420), @('Eksik dosya', 300))) { 
 $kayitTara = {
     Invoke-Guvenli {
         $kayit.Liste.Items.Clear()
+        Update-Liste $kayit.Liste {
         foreach ($b in @(Find-SahipsizKayit)) {
             Add-Satir $kayit.Liste $b @($b.Kaynak, "$($b.Kovan)\$($b.AltAnahtar) $($b.DegerAdi)", ($b.EksikYollar -join '; '))
+        }
         }
         if ($kayit.Liste.Items.Count -eq 0) { Show-Mesaj 'Sahipsiz kayıt yok.' }
     }
 }
 Add-Dugme $kayit.Panel 'Tara' $kayitTara
-Add-Dugme $kayit.Panel 'Tümünü seç' { foreach ($i in $kayit.Liste.Items) { $i.Checked = $true } }
+Add-Dugme $kayit.Panel 'Tümünü seç' { Update-Liste $kayit.Liste { foreach ($i in $kayit.Liste.Items) { $i.Checked = $true } } }
 Add-Dugme $kayit.Panel 'Seçilenleri sil' {
     Invoke-Guvenli {
         $secili = @($kayit.Liste.CheckedItems | ForEach-Object { $_.Tag })
@@ -188,7 +201,9 @@ $hesapTara = {
     Invoke-Guvenli {
         $hesap.Liste.Items.Clear()
         if (-not (Close-Tarayici)) { return }
+        Update-Liste $hesap.Liste {
         foreach ($h in @(Find-EskiHesap)) { Add-Satir $hesap.Liste $h @($h.Eposta, $h.Uygulama, $h.Tur, $h.Konum) }
+        }
         if ($hesap.Liste.Items.Count -eq 0) { Show-Mesaj 'E-posta bulunamadı.' }
     }
 }
@@ -226,9 +241,11 @@ foreach ($c in @(@('Klasör', 560), @('Boyut (MB)', 100), @('Son değişim', 120
 $dosyaTara = {
     Invoke-Guvenli {
         $dosya.Liste.Items.Clear()
+        Update-Liste $dosya.Liste {
         foreach ($k in @(Find-KalintiKlasor)) {
             $exe = if ($k.ExeVar) { 'Var' } else { 'Yok' }
             Add-Satir $dosya.Liste $k @($k.Yol, "$($k.BoyutMB)", $k.SonDegisim.ToString('dd.MM.yyyy'), $exe)
+        }
         }
         if ($dosya.Liste.Items.Count -eq 0) { Show-Mesaj 'Kalıntı klasör yok.' }
     }
@@ -253,7 +270,7 @@ $gecmis = New-Sekme 'Geçmişi Temizle'
 [void]$gecmis.Liste.Columns.Add('Geçmiş türü', 600)
 Invoke-Command { try { foreach ($g in @(Get-GecmisKatalogu)) { Add-Satir $gecmis.Liste $g @($g.Ad) } }
     catch { Write-Gunluk $_.Exception.Message 'HATA' } }
-Add-Dugme $gecmis.Panel 'Tümünü seç' { foreach ($i in $gecmis.Liste.Items) { $i.Checked = $true } }
+Add-Dugme $gecmis.Panel 'Tümünü seç' { Update-Liste $gecmis.Liste { foreach ($i in $gecmis.Liste.Items) { $i.Checked = $true } } }
 Add-Dugme $gecmis.Panel 'Seçilenleri temizle' {
     Invoke-Guvenli {
         $secili = @($gecmis.Liste.CheckedItems | ForEach-Object { $_.Tag })
@@ -270,11 +287,13 @@ foreach ($c in @(@('Tür', 130), @('Ad', 420), @('Eksik hedef', 400))) { [void]$
 $digerTara = {
     Invoke-Guvenli {
         $diger.Liste.Items.Clear()
+        Update-Liste $diger.Liste {
         foreach ($b in @(Find-Diger)) { Add-Satir $diger.Liste $b @($b.Tur, $b.Ad, $b.Hedef) }
+        }
     }
 }
 Add-Dugme $diger.Panel 'Tara' $digerTara
-Add-Dugme $diger.Panel 'Tümünü seç' { foreach ($i in $diger.Liste.Items) { $i.Checked = $true } }
+Add-Dugme $diger.Panel 'Tümünü seç' { Update-Liste $diger.Liste { foreach ($i in $diger.Liste.Items) { $i.Checked = $true } } }
 Add-Dugme $diger.Panel 'Seçilenleri sil' {
     Invoke-Guvenli {
         $secili = @($diger.Liste.CheckedItems | ForEach-Object { $_.Tag })

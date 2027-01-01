@@ -39,13 +39,13 @@ function Get-IzKokleri {
 function Find-DosyaIzi([string]$Terim, $Kokler = @(Get-IzKokleri)) {
     foreach ($kok in $Kokler) {
         if (-not (Test-Path -LiteralPath $kok.Yol)) { continue }
-        foreach ($o in @(Get-ChildItem -LiteralPath $kok.Yol -Force -ErrorAction SilentlyContinue)) {
+        foreach ($o in @(Get-Onbellekli "tum|$($kok.Yol)" { Get-ChildItem -LiteralPath $kok.Yol -Force -ErrorAction SilentlyContinue })) {
             if (Test-IzAdi $o.Name $Terim) {
                 New-Iz $(if ($o.PSIsContainer) { 'Klasor' } else { 'Dosya' }) $o.FullName
             }
             elseif ($kok.Derin -and $o.PSIsContainer -and $script:KorunanAdlar -notcontains (ConvertTo-SadeAd $o.Name) -and
                 -not ($o.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-                foreach ($a in @(Get-ChildItem -LiteralPath $o.FullName -Directory -Force -ErrorAction SilentlyContinue)) {
+                foreach ($a in @(Get-Onbellekli "dizin|$($o.FullName)" { Get-ChildItem -LiteralPath $o.FullName -Directory -Force -ErrorAction SilentlyContinue })) {
                     if (Test-IzAdi $a.Name $Terim) { New-Iz 'Klasor' $a.FullName }
                 }
             }
@@ -97,17 +97,17 @@ function Find-OturumIzi([string]$Terim) {
     Initialize-Kimlik; Initialize-Sqlite
     $t = ConvertTo-SadeAd $Terim
     try {
-        foreach ($c in [TemizlikKimlik]::List()) {
+        foreach ($c in @(Get-Onbellekli 'kimlik' { [TemizlikKimlik]::List() | ForEach-Object { ,$_ } })) {
             if ($t.Length -ge 4 -and (ConvertTo-SadeAd $c[0]).Contains($t)) { New-Iz 'Kimlik' $c[0] $c[1] }
         }
     } catch { Write-Gunluk "Kimlik listesi alınamadı: $($_.Exception.Message)" 'UYARI' }
-    foreach ($p in Get-TarayiciProfilleri) {
+    foreach ($p in @(Get-Onbellekli 'profil' { Get-TarayiciProfilleri })) {
         $ff = $p.Uygulama -eq 'Firefox'
         $db = Join-Path $p.Yol $(if ($ff) { 'cookies.sqlite' } else { 'Network\Cookies' })
         if (-not (Test-Path -LiteralPath $db)) { continue }
         $sorgu = if ($ff) { 'SELECT DISTINCT host FROM moz_cookies' } else { 'SELECT DISTINCT host_key FROM cookies' }
         try {
-            foreach ($s in [TemizlikSqlite]::Query($db, $sorgu, $null)) {
+            foreach ($s in @(Get-Onbellekli "cerez|$db" { [TemizlikSqlite]::Query($db, $sorgu, $null) | ForEach-Object { ,$_ } })) {
                 if (Test-CerezAlani $s[0] $Terim) { New-Iz 'Cerez' $db $s[0] }
             }
         } catch { Write-Gunluk "Çerez okunamadı: $db - $($_.Exception.Message)" 'UYARI' }

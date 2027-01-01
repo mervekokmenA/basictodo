@@ -9,6 +9,16 @@ class DigerBulgu {
 $script:PathAnahtari = @{ HKLM = 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment'; HKCU = 'Environment' }
 $script:UygulamaKok = 'SOFTWARE\Classes\Applications'
 
+$script:DuvarKok = 'SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules'
+
+# Kural metninden program yolu; Windows'un kendi kuralları atlanır
+function Get-DuvarProgrami([string]$Kural, [string]$WindowsKlasoru = $env:SystemRoot) {
+    if ($Kural -notmatch '\|App=([^|]+)') { return $null }
+    $h = [Environment]::ExpandEnvironmentVariables($Matches[1])
+    if ($WindowsKlasoru -and $h.StartsWith("$WindowsKlasoru\", 'OrdinalIgnoreCase')) { return $null }
+    return $h
+}
+
 function New-Diger($Tur, $Ad, $Hedef, $Ek = '') {
     $b = [DigerBulgu]::new(); $b.Tur = $Tur; $b.Ad = $Ad; $b.Hedef = $Hedef; $b.Ek = $Ek
     return $b
@@ -50,10 +60,14 @@ function Find-Diger {
             }
         }
         'Güvenlik duvarı' = {
-            foreach ($f in @(Get-NetFirewallApplicationFilter -All)) {
-                $h = [Environment]::ExpandEnvironmentVariables([string]$f.Program)
-                if (Test-YolEksik $h) { New-Diger 'GuvenlikDuvari' $f.InstanceID $h }
-            }
+            $taban = Open-Kovan 'HKLM'
+            try {
+                $k = $taban.OpenSubKey($script:DuvarKok)
+                foreach ($ad in $k.GetValueNames()) {
+                    $h = Get-DuvarProgrami ([string]$k.GetValue($ad))
+                    if ($h -and (Test-YolEksik $h)) { New-Diger 'GuvenlikDuvari' $ad $h }
+                }
+            } finally { $taban.Close() }
         }
         'PATH' = {
             foreach ($kovan in 'HKLM', 'HKCU') {
@@ -90,6 +104,19 @@ function Find-Diger {
 function Remove-Diger([DigerBulgu[]]$Bulgular) {
     $klasor = New-YedekKlasoru
     $silinen = 0; $hatalar = @(); $no = 0; $duvarYedegi = $false
+    # Güvenlik duvarı kuralları tek seferde silinir
+    $duvar = @($Bulgular | Where-Object { $_.Tur -eq 'GuvenlikDuvari' -and (Test-YolEksik $_.Hedef) })
+    if ($duvar.Count) {
+        try {
+            & netsh.exe advfirewall export (Join-Path $klasor 'duvar.wfw') | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw 'Yedek alınamadı' }
+            $duvarYedegi = $true
+            Remove-NetFirewallRule -Name ([string[]]@($duvar | ForEach-Object { $_.Ad })) -ErrorAction Stop
+            $silinen += $duvar.Count
+            Write-Gunluk "Güvenlik duvarı kuralı silindi: $($duvar.Count)"
+            $Bulgular = @($Bulgular | Where-Object { $duvar -notcontains $_ })
+        } catch { Write-Gunluk "Toplu silme olmadı, tek tek: $($_.Exception.Message)" 'UYARI' }
+    }
     foreach ($b in $Bulgular) {
         try {
             $no++

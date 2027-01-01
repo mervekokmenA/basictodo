@@ -22,6 +22,14 @@ class HesapBulgusu {
 $script:VeriKlasoru = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Mendix'
 $script:EpostaDeseni = '^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$'
 
+# Tek tarama boyunca tekrar okumayı önler; $null iken kapalı
+$script:Onbellek = $null
+function Get-Onbellekli([string]$Anahtar, [scriptblock]$Is) {
+    if ($null -eq $script:Onbellek) { return & $Is }
+    if (-not $script:Onbellek.ContainsKey($Anahtar)) { $script:Onbellek[$Anahtar] = @(& $Is) }
+    return $script:Onbellek[$Anahtar]
+}
+
 function Test-Eposta([string]$Deger) { return [bool]($Deger -match $script:EpostaDeseni) }
 
 function Hide-Eposta([string]$Metin) {

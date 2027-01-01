@@ -17,7 +17,15 @@ $script:KorunanAdlar = @('microsoft', 'windows', 'windowsapps', 'windowsnt', 'wi
     'amd', 'realtek', 'applicationdata', 'desktop', 'documents', 'startmenu', 'templates', 'history',
     'temporaryinternetfiles', 'placeholdertilelogofolder', 'peerdistrepub', 'identities', 'mendix')
 
-function ConvertTo-SadeAd([string]$Ad) { return ($Ad.ToLowerInvariant() -replace '[^a-z0-9]', '') }
+$script:SadeAdlar = New-Object 'System.Collections.Generic.Dictionary[string,string]'
+function ConvertTo-SadeAd([string]$Ad) {
+    $s = $null
+    if (-not $script:SadeAdlar.TryGetValue($Ad, [ref]$s)) {
+        $s = $Ad.ToLowerInvariant() -replace '[^a-z0-9]', ''
+        $script:SadeAdlar[$Ad] = $s
+    }
+    return $s
+}
 
 function Get-KalintiKokleri {
     @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:ProgramData, $env:LOCALAPPDATA, $env:APPDATA,
@@ -81,16 +89,17 @@ function Test-KlasorKullanimda([string]$Yol, [string[]]$Adlar, [string[]]$Yollar
 }
 
 # Bağlantıları (junction) izlemeden boyut ve tarih
-function Measure-Klasor([string]$Yol) {
+function Measure-Klasor([string]$Yol, [datetime]$Sinir = [datetime]::MaxValue) {
     $boyut = 0L; $exe = $false
-    $son = (Get-Item -LiteralPath $Yol -Force).LastWriteTime
+    $son = [IO.Directory]::GetLastWriteTime($Yol)
     $yigin = New-Object System.Collections.Generic.Stack[string]
     $yigin.Push($Yol)
-    while ($yigin.Count) {
-        foreach ($o in @(Get-ChildItem -LiteralPath $yigin.Pop() -Force -ErrorAction Stop)) {
+    # Sınırdan yeni dosya görülürse erken çıkar: klasör zaten atlanacak
+    while ($yigin.Count -and $son -le $Sinir) {
+        foreach ($o in (New-Object IO.DirectoryInfo($yigin.Pop())).GetFileSystemInfos()) {
             if ($o.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
             if ($o.LastWriteTime -gt $son) { $son = $o.LastWriteTime }
-            if ($o.PSIsContainer) { $yigin.Push($o.FullName) }
+            if ($o -is [IO.DirectoryInfo]) { $yigin.Push($o.FullName) }
             else { $boyut += $o.Length; if ($o.Extension -eq '.exe') { $exe = $true } }
         }
     }
@@ -103,8 +112,9 @@ function Find-KalintiKlasor([string[]]$Kokler = @(Get-KalintiKokleri), $Izler = 
             try {
                 if ($d.Attributes -band ([IO.FileAttributes]::ReparsePoint -bor [IO.FileAttributes]::System)) { continue }
                 if (Test-KlasorKullanimda $d.FullName $Izler.Adlar $Izler.Yollar) { continue }
-                $o = Measure-Klasor $d.FullName
-                if ($o.Son -gt (Get-Date).AddDays(-$EnAzGun)) { continue }
+                $sinir = (Get-Date).AddDays(-$EnAzGun)
+                $o = Measure-Klasor $d.FullName $sinir
+                if ($o.Son -gt $sinir) { continue }
                 $b = [KalintiBulgusu]::new()
                 $b.Yol = $d.FullName; $b.Kok = $kok; $b.BoyutMB = [math]::Round($o.Boyut / 1MB, 2)
                 $b.SonDegisim = $o.Son; $b.ExeVar = $o.Exe
