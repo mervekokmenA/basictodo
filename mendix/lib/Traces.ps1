@@ -1,6 +1,6 @@
 ﻿# Tam temizlik: bir programın tüm izleri (oturum, ayar, kimlik, çerez)
 class IzBulgusu {
-    [ValidateSet('Klasor','Dosya','KayitAnahtari','KayitDegeri','Kimlik','Cerez')][string]$Tur
+    [ValidateSet('Klasor','Dosya','KayitAnahtari','KayitDegeri','Kimlik','Cerez','Oyun')][string]$Tur
     [string]$Yol
     [string]$Ek
     [string]$Terim
@@ -117,17 +117,24 @@ function Find-OturumIzi([string]$Terim) {
 function Find-ProgramIzi([string]$Terim) {
     if (-not (Test-Terim $Terim)) { throw 'Ad çok kısa veya korumalı.' }
     $izler = @(
-        Find-DosyaIzi $Terim (@(Get-IzKokleri) + @(Get-OyunKokleri))
+        Find-DosyaIzi $Terim (@(Get-IzKokleri) + @(Get-OyunKokleri) + @(Get-DiskKokleri))
+        Find-SteamIzi $Terim
+        Find-EpicIzi $Terim
         Find-KayitIzi $Terim
         Find-OyunKaydi $Terim
         Find-OturumIzi $Terim)
-    foreach ($i in $izler) { $i.Terim = $Terim; $i }
+    $gorulen = @{}
+    foreach ($i in $izler) {
+        $anahtar = "$($i.Tur)|$($i.Yol)|$($i.Ek)"
+        if (-not $gorulen.ContainsKey($anahtar)) { $gorulen[$anahtar] = $true; $i.Terim = $Terim; $i }
+    }
 }
 
 # Güvenlik: silmeden önce eşleşme yeniden doğrulanır
 function Test-IzIzni([IzBulgusu]$Iz, [string]$Terim, $Kokler) {
     if (-not (Test-Terim $Terim) -or $Iz.Yol -match '\.\.[\\/]') { return $false }
     switch ($Iz.Tur) {
+        'Oyun' { return ($Iz.Yol -match $script:SteamIzDeseni -or $Iz.Yol -match $script:EpicIzDeseni) -and (Test-IzAdi $Iz.Ek $Terim) }
         'Cerez' { return Test-CerezAlani $Iz.Ek $Terim }
         'Kimlik' { return (ConvertTo-SadeAd $Iz.Yol).Contains((ConvertTo-SadeAd $Terim)) }
         'KayitDegeri' { 
@@ -143,7 +150,7 @@ function Test-IzIzni([IzBulgusu]$Iz, [string]$Terim, $Kokler) {
             $ust = Split-Path $Iz.Yol -Parent
             foreach ($k in $Kokler) {
                 $yol = $k.Yol.TrimEnd('\', '/')
-                if ($ust -eq $yol -or ($k.Derin -and (Split-Path $ust -Parent) -eq $yol)) {
+                if ($ust.TrimEnd('\', '/') -eq $yol -or ($k.Derin -and $ust -and ([string](Split-Path $ust -Parent)).TrimEnd('\', '/') -eq $yol)) {
                     return Test-IzAdi (Split-Path $Iz.Yol -Leaf) $Terim
                 }
             }
@@ -152,7 +159,7 @@ function Test-IzIzni([IzBulgusu]$Iz, [string]$Terim, $Kokler) {
     }
 }
 
-function Remove-ProgramIzi([IzBulgusu[]]$Izler, [string]$Terim, $Kokler = @(@(Get-IzKokleri) + @(Get-OyunKokleri))) {
+function Remove-ProgramIzi([IzBulgusu[]]$Izler, [string]$Terim, $Kokler = @(@(Get-IzKokleri) + @(Get-OyunKokleri) + @(Get-DiskKokleri))) {
     $klasor = New-YedekKlasoru
     $silinen = 0; $hatalar = @(); $no = 0
     foreach ($i in $Izler) {
@@ -164,6 +171,12 @@ function Remove-ProgramIzi([IzBulgusu[]]$Izler, [string]$Terim, $Kokler = @(@(Ge
                 'Klasor' {
                     $d = Get-Item -LiteralPath $i.Yol -Force
                     [IO.Directory]::Delete($d.FullName, -not ($d.Attributes -band [IO.FileAttributes]::ReparsePoint))
+                }
+                'Oyun' {
+                    if (Test-Path -LiteralPath $i.Yol -PathType Container) {
+                        if (Clear-Klasor $i.Yol) { throw 'Bazı dosyalar kullanımda' }
+                        [IO.Directory]::Delete($i.Yol, $false)
+                    } else { Remove-Item -LiteralPath $i.Yol -Force -ErrorAction Stop }
                 }
                 'Dosya' { Remove-Item -LiteralPath $i.Yol -Force -ErrorAction Stop }
                 'Kimlik' { [TemizlikKimlik]::Delete($i.Yol, [int]$i.Ek) }

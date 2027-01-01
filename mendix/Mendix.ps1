@@ -11,7 +11,7 @@ function Confirm-Islem([string]$Metin) {
 }
 
 try {
-    foreach ($m in 'Core', 'Registry', 'Native', 'Accounts', 'Edge', 'Files', 'Traces', 'History', 'MsAccounts', 'Games', 'Other') { . (Join-Path $PSScriptRoot "lib\$m.ps1") }
+    foreach ($m in 'Core', 'Registry', 'Native', 'Accounts', 'Edge', 'Files', 'Traces', 'History', 'MsAccounts', 'Games', 'Other', 'Launchers') { . (Join-Path $PSScriptRoot "lib\$m.ps1") }
     if (-not (Test-Yonetici)) { Show-Mesaj 'Baslat.bat ile çalıştırın (yönetici).' 'Error'; exit 1 }
 } catch { Show-Mesaj "Açılamadı: $($_.Exception.Message)" 'Error'; exit 1 }
 

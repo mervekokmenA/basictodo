@@ -15,6 +15,7 @@
 Yedekler ve günlük: `%LOCALAPPDATA%\Mendix`
 
 Sınırlar:
+- Silinmiş Steam oyununun adı kalmadıysa `userdata` eşleşmez.
 - Kalıntı listesi tahmindir; taşınabilir programlar görünebilir.
 - Son 30 günde değişen klasörler listelenmez.
 - `SOFTWARE\<üretici>` artıkları taranmaz.

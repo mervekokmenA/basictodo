@@ -59,6 +59,9 @@ function Get-GecmisKatalogu {
     New-Gecmis 'İnternet geçici dosyaları' 'Icerik' "$y\Microsoft\Windows\INetCache"
     New-Gecmis 'Güvenilirlik izleyicisi kayıtları' 'Icerik' "$env:ProgramData\Microsoft\RAC"
     New-Gecmis 'Teslim İyileştirme önbelleği' 'Komut' @() { Delete-DeliveryOptimizationCache -Force -ErrorAction Stop }
+    New-Gecmis 'Açılan klasör geçmişi (ShellBags)' 'Kayit' @(
+        'SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\Shell\BagMRU',
+        'SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags')
     New-Gecmis 'DNS önbelleği' 'Komut' @() { Clear-DnsClientCache }
     New-Gecmis 'Geri Dönüşüm Kutusu' 'Komut' @() { Clear-RecycleBin -Force -ErrorAction Stop }
     New-Gecmis 'Windows olay günlükleri' 'Komut' @() {

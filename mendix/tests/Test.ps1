@@ -1,7 +1,7 @@
 ﻿# Platformdan bağımsız testler
 $ErrorActionPreference = 'Stop'
 $lib = Join-Path $PSScriptRoot '../lib'
-foreach ($m in 'Core', 'Registry', 'Native', 'Accounts', 'Edge', 'Files', 'Traces', 'History', 'MsAccounts', 'Games', 'Other') { . (Join-Path $lib "$m.ps1") }
+foreach ($m in 'Core', 'Registry', 'Native', 'Accounts', 'Edge', 'Files', 'Traces', 'History', 'MsAccounts', 'Games', 'Other', 'Launchers') { . (Join-Path $lib "$m.ps1") }
 $script:hata = 0
 function Assert($Kosul, $Ad) { if ($Kosul) { "OK   $Ad" } else { "HATA $Ad"; $script:hata++ } }
 
@@ -98,5 +98,14 @@ try {
     $a = @(Get-Onbellekli 'k' { ,@('h1', 'h2') }); $b = @(Get-Onbellekli 'k' { 'yok' })
     Assert ($a.Count -eq $b.Count) 'önbellek tutarlı'
     $script:Onbellek = $null
+
+    $st = Join-Path $dizin 'steam'
+    [void](New-Item -ItemType Directory "$st/steamapps", "$st/userdata/7/100", "$st/userdata/7/200" -Force)
+    Set-Content "$st/steamapps/appmanifest_100.acf" '"AppState" { "name" "Eski Oyun" }'
+    $si = @(Find-SteamIzi 'Eski Oyun' $st)
+    Assert ($si.Count -eq 2) 'Steam izi bulunur'
+    $r = Remove-ProgramIzi $si 'Eski Oyun' @()
+    Assert ($r.Silinen -eq 2 -and (Test-Path "$st/userdata/7/200")) 'diğer oyun korunur'
+    Assert ((Get-VdfKutuphaneleri '"path"  "D:\\Lib"') -eq 'D:\Lib') 'kütüphane okunur'
 } finally { Remove-Item -LiteralPath $dizin -Recurse -Force }
 if ($script:hata) { exit 1 }
