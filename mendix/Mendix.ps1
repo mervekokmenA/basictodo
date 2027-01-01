@@ -1,17 +1,17 @@
-﻿# Temizlik Aracı - arayüz
+﻿# Mendix - arayüz
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
 
 function Show-Mesaj([string]$Metin, [string]$Simge = 'Information') {
-    [void][Windows.Forms.MessageBox]::Show($Metin, 'Temizlik Aracı', 'OK', $Simge)
+    [void][Windows.Forms.MessageBox]::Show($Metin, 'Mendix', 'OK', $Simge)
 }
 function Confirm-Islem([string]$Metin) {
     return ([Windows.Forms.MessageBox]::Show($Metin, 'Onay', 'YesNo', 'Warning', 'Button2') -eq 'Yes')
 }
 
 try {
-    foreach ($m in 'Core', 'Registry', 'Native', 'Accounts', 'Edge', 'Files') { . (Join-Path $PSScriptRoot "lib\$m.ps1") }
+    foreach ($m in 'Core', 'Registry', 'Native', 'Accounts', 'Edge', 'Files', 'Traces') { . (Join-Path $PSScriptRoot "lib\$m.ps1") }
     if (-not (Test-Yonetici)) { Show-Mesaj 'Baslat.bat ile çalıştırın (yönetici).' 'Error'; exit 1 }
 } catch { Show-Mesaj "Açılamadı: $($_.Exception.Message)" 'Error'; exit 1 }
 
@@ -63,9 +63,57 @@ function Show-Sonuc($S) {
 }
 
 $form = New-Object Windows.Forms.Form
-$form.Text = 'Temizlik Aracı'; $form.Size = '1000,640'; $form.StartPosition = 'CenterScreen'
+$form.Text = 'Mendix'; $form.Size = '1000,640'; $form.StartPosition = 'CenterScreen'
 $sekmeler = New-Object Windows.Forms.TabControl
 $sekmeler.Dock = 'Fill'; $form.Controls.Add($sekmeler)
+
+# Tam temizlik
+$tam = New-Sekme 'Tam Temizlik'
+foreach ($c in @(@('Tür', 120), @('Konum', 620), @('Ayrıntı', 180))) { [void]$tam.Liste.Columns.Add($c[0], $c[1]) }
+$kutu = New-Object Windows.Forms.ComboBox
+$kutu.Width = 280
+Invoke-Command { try { foreach ($ad in @(Get-KuruluProgramlar | ForEach-Object { $_.DisplayName } | Sort-Object -Unique)) { [void]$kutu.Items.Add($ad) } }
+    catch { Write-Gunluk $_.Exception.Message 'UYARI' } }
+$tam.Panel.Controls.Add($kutu)
+$script:SonTerim = ''
+
+# Programa ait açık süreçler dosyaları kilitler
+function Close-Program([string]$Terim) {
+    $acik = @(Get-Process | Where-Object { $_.Id -ne $PID -and (Test-IzAdi $_.ProcessName $Terim) })
+    if ($acik.Count -eq 0) { return $true }
+    if (-not (Confirm-Islem "Açık program kapatılsın mı?`n$(($acik.ProcessName | Select-Object -Unique) -join ', ')")) { return $false }
+    $acik | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 2
+    return $true
+}
+$tamTara = {
+    Invoke-Guvenli {
+        $tam.Liste.Items.Clear()
+        $script:SonTerim = $kutu.Text.Trim()
+        if (-not (Test-Terim $script:SonTerim)) { Show-Mesaj 'Program adı yazın (ör. Claude).'; return }
+        if (-not (Close-Program $script:SonTerim) -or -not (Close-Tarayici)) { return }
+        foreach ($i in @(Find-ProgramIzi $script:SonTerim)) { Add-Satir $tam.Liste $i @($i.Tur, $i.Yol, $i.Ek) }
+        foreach ($s in $tam.Liste.Items) { $s.Checked = $true }
+        if ($tam.Liste.Items.Count -eq 0) { Show-Mesaj 'İz bulunamadı.' }
+    }
+}
+Add-Dugme $tam.Panel '1) Programı kaldır' {
+    Invoke-Guvenli {
+        Uninstall-Program $kutu.Text.Trim() { param($m) Confirm-Islem $m }
+        & $tamTara
+    }
+}
+Add-Dugme $tam.Panel '2) İzleri tara' $tamTara
+Add-Dugme $tam.Panel '3) İşaretlileri kalıcı sil' {
+    Invoke-Guvenli {
+        $secili = @($tam.Liste.CheckedItems | ForEach-Object { $_.Tag })
+        if (-not $secili.Count) { return }
+        if (-not (Confirm-Islem "$($secili.Count) öğe kalıcı silinsin mi?`nOturum ve ayarlar gider.")) { return }
+        if (-not (Close-Program $script:SonTerim) -or -not (Close-Tarayici)) { return }
+        Show-Sonuc (Remove-ProgramIzi $secili $script:SonTerim)
+        & $tamTara
+    }
+}
 
 # 1) Kayıt defteri
 $kayit = New-Sekme 'Kayıt Defteri'

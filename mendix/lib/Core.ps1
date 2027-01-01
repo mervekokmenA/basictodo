@@ -19,7 +19,7 @@ class HesapBulgusu {
     [string]$Anahtar
 }
 
-$script:VeriKlasoru = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'TemizlikAraci'
+$script:VeriKlasoru = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Mendix'
 $script:EpostaDeseni = '^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$'
 
 function Test-Eposta([string]$Deger) { return [bool]($Deger -match $script:EpostaDeseni) }

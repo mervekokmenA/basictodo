@@ -1,13 +1,14 @@
-# Temizlik Aracı (Windows 10/11)
+# Mendix (Windows 10/11)
 
 Çalıştırma: `Baslat.bat` çift tıkla.
 
+- Tam Temizlik: programı kaldırır, oturum dahil izleri siler.
 - Kayıt Defteri: sahipsiz kayıtları bulur, siler.
 - Eski E-postalar: tarayıcı ve program önerilerini kaldırır.
 - Kalıntı Dosyalar: silinmiş program klasörlerini bulur.
 - Edge Kaldır: Edge'i siler, WebView2 kalır.
 
-Yedekler ve günlük: `%LOCALAPPDATA%\TemizlikAraci`
+Yedekler ve günlük: `%LOCALAPPDATA%\Mendix`
 
 Sınırlar:
 - Kalıntı listesi tahmindir; taşınabilir programlar görünebilir.

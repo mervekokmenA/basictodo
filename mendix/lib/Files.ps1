@@ -15,7 +15,7 @@ $script:KorunanAdlar = @('microsoft', 'windows', 'windowsapps', 'windowsnt', 'wi
     'ssh', 'usoshared', 'usoprivate', 'softwaredistribution', 'regid199106com', 'connecteddevicesplatform',
     'crashdumps', 'd3dscache', 'comms', 'publishers', 'virtualstore', 'nvidia', 'nvidiacorporation', 'intel',
     'amd', 'realtek', 'applicationdata', 'desktop', 'documents', 'startmenu', 'templates', 'history',
-    'temporaryinternetfiles', 'placeholdertilelogofolder', 'peerdistrepub', 'identities', 'temizlikaraci')
+    'temporaryinternetfiles', 'placeholdertilelogofolder', 'peerdistrepub', 'identities', 'mendix')
 
 function ConvertTo-SadeAd([string]$Ad) { return ($Ad.ToLowerInvariant() -replace '[^a-z0-9]', '') }
 

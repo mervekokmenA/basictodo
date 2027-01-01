@@ -1,7 +1,7 @@
 ﻿# Platformdan bağımsız testler
 $ErrorActionPreference = 'Stop'
 $lib = Join-Path $PSScriptRoot '../lib'
-foreach ($m in 'Core', 'Registry', 'Native', 'Accounts', 'Edge', 'Files') { . (Join-Path $lib "$m.ps1") }
+foreach ($m in 'Core', 'Registry', 'Native', 'Accounts', 'Edge', 'Files', 'Traces') { . (Join-Path $lib "$m.ps1") }
 $script:hata = 0
 function Assert($Kosul, $Ad) { if ($Kosul) { "OK   $Ad" } else { "HATA $Ad"; $script:hata++ } }
 
@@ -53,5 +53,18 @@ try {
     Assert ($r.Silinen -eq 0) 'kök dışı reddedilir'
     $r = Remove-KalintiKlasor $k -Kokler $kok -Kalici
     Assert ($r.Silinen -eq 1 -and -not (Test-Path $k[0].Yol)) 'kalıntı silinir'
+
+    $iz = Join-Path $dizin 'iz'
+    foreach ($ad in 'Claude', 'Anthropic/Claude', 'AnthropicClaude', 'Baska') {
+        [void](New-Item -ItemType Directory (Join-Path $iz $ad) -Force)
+    }
+    Set-Content (Join-Path $iz '.claude.json') '{}'
+    $kokler = @(@{ Yol = $iz; Derin = $true })
+    $bul = @(Find-DosyaIzi 'Claude' $kokler)
+    Assert ($bul.Count -eq 4) 'program izleri bulunur'
+    Assert (-not (Test-Terim 'Microsoft')) 'korumalı ad reddi'
+    Assert ((Test-CerezAlani '.claude.ai' 'Claude') -and -not (Test-CerezAlani 'claude.kotu.com' 'Claude')) 'çerez alanı'
+    $r = Remove-ProgramIzi $bul 'Claude' $kokler
+    Assert ($r.Silinen -eq 4 -and (Test-Path (Join-Path $iz 'Baska'))) 'yalnız izler silinir'
 } finally { Remove-Item -LiteralPath $dizin -Recurse -Force }
 if ($script:hata) { exit 1 }
